@@ -35,7 +35,9 @@ User 1──* RefreshToken
 
 **ProductImage**: `Id`, `ProductId`, `Url`, `SortOrder`. The first image by `SortOrder` is the thumbnail.
 
-**User**: `AppUser : IdentityUser` (in Infrastructure) adds `FullName` (≤200). Core entities refer to a user by `string UserId` only. `Email`, `PhoneNumber` and the password hash come from Identity. Email is the login name and is unique.
+**User**: `AppUser : IdentityUser` (in Infrastructure) adds `FullName` (≤200). Core entities refer to a user by `string UserId` only.
+
+**RefreshToken** (table `RefreshTokens`): `Id` (int), `UserId` (FK, cascade delete), `TokenHash` (SHA-256 of the raw token, lowercase hex, unique), `CreatedAt`, `ExpiresAt` (created + 7 days), `RevokedAt` (UTC, null while active), `ReplacedById` (the token it was rotated into, nullable). The raw token is never stored. Active = not revoked and not expired. `Email`, `PhoneNumber` and the password hash come from Identity. Email is the login name and is unique.
 
 **Order**
 | Field | Rule |

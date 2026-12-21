@@ -12,6 +12,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private string _connectionString = "";
 
+    public string ConnectionString => _connectionString;
+
     public async Task InitializeAsync()
     {
         DotEnv.Load();

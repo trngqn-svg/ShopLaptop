@@ -36,4 +36,4 @@ Every endpoint goes through these steps, in order:
 
 | Resource | File | Status |
 |----------|------|--------|
-| _none yet. Add a row for each new contract_ | | |
+| Auth | [auth.md](auth.md) | `Approved` |
