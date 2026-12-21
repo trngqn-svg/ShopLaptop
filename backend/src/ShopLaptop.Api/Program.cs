@@ -1,11 +1,17 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using ShopLaptop.Api;
 using ShopLaptop.Core.Auth;
+using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Exceptions;
 using ShopLaptop.Infrastructure.Auth;
+using ShopLaptop.Infrastructure.Catalog;
 using ShopLaptop.Infrastructure.Data;
 using ShopLaptop.Infrastructure.Identity;
 
@@ -25,6 +31,28 @@ builder.Services.AddOptions<JwtOptions>()
     .Validate(o => o.Key.Length >= 32 && o.Issuer != "" && o.Audience != "", "Jwt:Key (>= 32 chars), Jwt:Issuer and Jwt:Audience are required.")
     .ValidateOnStart();
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+// Validates the access tokens AuthService issues. Claims keep their JWT names ("sub", "role").
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((o, jwt) =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Value.Issuer,
+            ValidAudience = jwt.Value.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Value.Key)),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            NameClaimType = "sub",
+            RoleClaimType = "role",
+        };
+    });
+
+builder.Services.AddScoped<INamedEntityService<BrandDto>>(sp => new NamedEntityService<Brand, BrandDto>(
+    sp.GetRequiredService<AppDbContext>(), "Brand", b => new BrandDto(b.Id, b.Name, b.Slug)));
+builder.Services.AddScoped<INamedEntityService<CategoryDto>>(sp => new NamedEntityService<Category, CategoryDto>(
+    sp.GetRequiredService<AppDbContext>(), "Category", c => new CategoryDto(c.Id, c.Name, c.Slug)));
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
@@ -59,6 +87,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
