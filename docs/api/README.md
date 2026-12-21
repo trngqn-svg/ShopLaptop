@@ -37,3 +37,5 @@ Every endpoint goes through these steps, in order:
 | Resource | File | Status |
 |----------|------|--------|
 | Auth | [auth.md](auth.md) | `Approved` |
+| Brands | [brands.md](brands.md) | `Approved` |
+| Categories | [categories.md](categories.md) | `Approved` |
