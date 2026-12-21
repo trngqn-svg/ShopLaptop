@@ -50,7 +50,7 @@ Work that is not an endpoint (project scaffolding, config, migrations with no AP
 - Check stock and decrement it in the same transaction as order creation (`xmin` concurrency token on `Product`).
 - Return errors as `ProblemDetails` from one global exception handler. Services throw domain exceptions, and controllers don't use try/catch.
 - Auth is ASP.NET Core Identity + JWT. Admin endpoints use `[Authorize(Roles = "Admin")]`. Someone else's order returns 404.
-- Keep secrets out of `appsettings.json`. Use `dotnet user-secrets` locally and environment variables in prod.
+- Keep secrets out of `appsettings.json`. Locally they live in `backend/.env` (gitignored, copy from `.env.example`). In prod, use real environment variables ([ADR-004](docs/decisions.md#adr-004)).
 - Every schema change needs a new migration. Never edit an applied migration.
 - Tests use the real local Postgres test DB (`shoplaptop_test`), never the EF in-memory provider and never the dev DB.
 

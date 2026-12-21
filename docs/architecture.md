@@ -15,7 +15,7 @@ Browser ──> React SPA (Vite, :5173) ──/api/*──> ASP.NET Core Web API
 | Project | Holds | May reference |
 |---------|-------|---------------|
 | `ShopLaptop.Core` | Entities, DTOs, service interfaces + implementations, business rules, domain exceptions | nothing |
-| `ShopLaptop.Infrastructure` | `AppDbContext`, EF configurations, migrations, repository implementations, token service | Core |
+| `ShopLaptop.Infrastructure` | `AppDbContext`, `AppUser` (Identity types stay out of Core), EF configurations, migrations, seeding, repository implementations, token service | Core |
 | `ShopLaptop.Api` | Controllers, `Program.cs`, DI registration, auth setup, global exception handler | Core, Infrastructure |
 | `ShopLaptop.Tests` | Contract/integration tests (`WebApplicationFactory`) and unit tests for Core | all |
 
@@ -30,6 +30,11 @@ Errors: services throw domain exceptions (`NotFoundException`, `ConflictExceptio
 - Timestamps: `DateTime` in UTC → `timestamp with time zone`. Never store local time.
 - Concurrency on stock: map Postgres's built-in `xmin` column as the row version on `Product`: `[Timestamp] public uint Version { get; set; }`. Two checkouts then cannot oversell. A conflict throws `DbUpdateConcurrencyException`, which returns 409.
 - Connection string key: `ConnectionStrings:Default`.
+
+## Configuration
+
+- Backend: `backend/.env` (gitignored; template in `backend/.env.example`). `DotEnv.Load()` at the top of `Program.cs` copies it into environment variables, so `Key__Sub=value` becomes config `Key:Sub`. Real environment variables win, so prod just sets them and has no `.env`.
+- Frontend: `frontend/.env`, read by Vite. `API_PROXY_TARGET` sets the dev proxy target. Any `VITE_*` variable ends up in the browser bundle, so never put secrets there.
 
 ## Auth
 
@@ -56,21 +61,19 @@ ASP.NET Core Identity (user store, password hashing, lockout, roles) + JWT beare
 
 # 2. Backend (one-time: dotnet tool install --global dotnet-ef)
 cd backend
-dotnet user-secrets --project src/ShopLaptop.Api set "ConnectionStrings:Default" "Host=localhost;Database=shoplaptop;Username=postgres;Password=<yours>"
-dotnet user-secrets --project tests/ShopLaptop.Tests set "ConnectionStrings:Test" "Host=localhost;Database=shoplaptop_test;Username=postgres;Password=<yours>"
-dotnet user-secrets --project src/ShopLaptop.Api set "Jwt:Key" "<at least 32 random chars>"
+cp .env.example .env   # then fill in the Postgres password, Jwt__Key and Seed__AdminPassword
 dotnet ef database update -p src/ShopLaptop.Infrastructure -s src/ShopLaptop.Api
 dotnet run --project src/ShopLaptop.Api
 
 # 3. Frontend
-cd frontend && npm install && npm run dev
+cd frontend && cp .env.example .env && npm install && npm run dev
 ```
 
 ## Tests
 
 Backend tests use a **separate database, `shoplaptop_test`, on the same local Postgres**. They never touch the dev database.
 
-- Connection string: `ConnectionStrings:Test`, from the test project's user-secrets or the env var `ConnectionStrings__Test` (CI).
+- Connection string: `ConnectionStrings__Test`, from `backend/.env` or the real env var (CI). The fixture is in `tests/ShopLaptop.Tests/Support/`; API test classes inherit `ApiTestBase`.
 - A shared xUnit fixture starts `WebApplicationFactory<Program>` and points `ConnectionStrings:Default` at the test DB. Once per run, it drops and recreates the DB and applies migrations.
 - Before each test, the fixture truncates all tables (`TRUNCATE ... RESTART IDENTITY CASCADE`) except `__EFMigrationsHistory`, then re-seeds the roles. Every test starts from an empty DB and arranges its own data.
 - **Safety guard:** the fixture refuses to run unless the database name ends with `_test`.

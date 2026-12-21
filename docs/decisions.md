@@ -20,3 +20,8 @@ Format: **context → decision → consequences**.
 - **Context:** Agents implement most endpoints. We want the spec, not the implementer, to decide what "done" means.
 - **Decision:** Every endpoint has a contract in `docs/api/`. The tests are written from that contract and committed first. The implementation is committed second and must not touch test files. See [api/README.md](api/README.md#workflow).
 - **Consequences:** The test commit is red on purpose. Spec mistakes are fixed by changing the contract and tests first, never by bending the tests to fit the code.
+
+## ADR-004: `.env` files for local configuration
+- **Context:** The developer wants one obvious place for local settings in both apps, instead of `dotnet user-secrets` on the backend.
+- **Decision:** `backend/.env` and `frontend/.env`, both gitignored, each with a committed `.env.example`. The backend loads its file with a small built-in loader (`ShopLaptop.Api/DotEnv.cs`, no package), using `__` for nested keys. Real environment variables take precedence. Vite reads the frontend file natively.
+- **Consequences:** Secrets sit in plain text on the dev machine, the same as user-secrets. Prod uses real environment variables only. Supersedes the user-secrets setup that architecture.md used to describe.

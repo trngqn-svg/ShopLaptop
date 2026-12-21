@@ -1,0 +1,14 @@
+namespace ShopLaptop.Core.Exceptions;
+
+// Services throw these; the API's global handler maps them to ProblemDetails (404 / 409 / 400).
+public abstract class DomainException(string message) : Exception(message);
+
+public sealed class NotFoundException(string message) : DomainException(message);
+
+public sealed class ConflictException(string message) : DomainException(message);
+
+public sealed class ValidationException(IDictionary<string, string[]> errors)
+    : DomainException("One or more validation errors occurred.")
+{
+    public IDictionary<string, string[]> Errors { get; } = errors;
+}

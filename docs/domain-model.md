@@ -35,7 +35,7 @@ User 1──* RefreshToken
 
 **ProductImage**: `Id`, `ProductId`, `Url`, `SortOrder`. The first image by `SortOrder` is the thumbnail.
 
-**User**: `AppUser : IdentityUser` adds `FullName`. `Email`, `PhoneNumber` and the password hash come from Identity. Email is the login name and is unique.
+**User**: `AppUser : IdentityUser` (in Infrastructure) adds `FullName` (≤200). Core entities refer to a user by `string UserId` only. `Email`, `PhoneNumber` and the password hash come from Identity. Email is the login name and is unique.
 
 **Order**
 | Field | Rule |
