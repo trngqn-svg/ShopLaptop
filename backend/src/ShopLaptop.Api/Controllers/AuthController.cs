@@ -1,21 +1,58 @@
 using Microsoft.AspNetCore.Mvc;
+using ShopLaptop.Core.Auth;
 
 namespace ShopLaptop.Api.Controllers;
 
-// Stub: every action returns 501 until the auth implementation lands. Contract: docs/api/auth.md.
+// Contract: docs/api/auth.md. The controller only moves the refresh token between the cookie and the service.
 [ApiController]
 [Route("api/auth")]
-public class AuthController : ControllerBase
+public class AuthController(IAuthService auth) : ControllerBase
 {
+    private const string CookieName = "refreshToken";
+    private const string CookiePath = "/api/auth";
+
     [HttpPost("register")]
-    public IActionResult Register() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+        => Issue(await auth.RegisterAsync(request, ct));
 
     [HttpPost("login")]
-    public IActionResult Login() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct)
+        => Issue(await auth.LoginAsync(request, ct));
 
     [HttpPost("refresh")]
-    public IActionResult Refresh() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<AuthResponse>> Refresh(CancellationToken ct)
+    {
+        var result = await auth.RefreshAsync(Request.Cookies[CookieName], ct);
+        if (result is null)
+        {
+            ClearCookie();
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid refresh token.");
+        }
+        return Issue(result);
+    }
 
     [HttpPost("logout")]
-    public IActionResult Logout() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<IActionResult> Logout(CancellationToken ct)
+    {
+        await auth.LogoutAsync(Request.Cookies[CookieName], ct);
+        ClearCookie();
+        return NoContent();
+    }
+
+    private ActionResult<AuthResponse> Issue(AuthResult result)
+    {
+        Response.Cookies.Append(CookieName, result.RefreshToken, CookieOptions(result.RefreshTokenExpiresAt));
+        return Ok(result.Response);
+    }
+
+    private void ClearCookie() => Response.Cookies.Delete(CookieName, CookieOptions(null));
+
+    private static CookieOptions CookieOptions(DateTime? expires) => new()
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Strict,
+        Path = CookiePath,
+        Expires = expires,
+    };
 }
