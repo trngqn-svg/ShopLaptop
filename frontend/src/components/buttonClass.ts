@@ -1,11 +1,12 @@
 // Button look, shared by <Button> and by links that must look like buttons.
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   secondary: 'border border-border bg-surface text-ink hover:bg-canvas',
   ghost: 'text-primary hover:bg-primary-soft',
   danger: 'bg-danger text-white hover:opacity-90',
+  dangerGhost: 'text-danger hover:bg-danger-soft',
 }
 
 export const buttonClass = (variant: ButtonVariant = 'primary') =>

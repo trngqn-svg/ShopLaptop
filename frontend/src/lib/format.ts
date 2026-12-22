@@ -8,3 +8,5 @@ const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRE
 export const formatPrice = (value: number) => money.format(value)
 
 export const formatStorage = (gb: number) => (gb >= 1024 && gb % 1024 === 0 ? `${gb / 1024} TB` : `${gb} GB`)
+
+export const formatDate = (iso: string) => new Date(iso).toLocaleString(LOCALE)

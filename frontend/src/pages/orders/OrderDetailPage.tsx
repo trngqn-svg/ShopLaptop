@@ -6,7 +6,9 @@ import { ErrorState } from '../../components/ErrorState'
 import { LoadingState } from '../../components/LoadingState'
 import { OrderStatusBadge } from '../../components/OrderStatusBadge'
 import { PriceTag } from '../../components/PriceTag'
-import { useOrder } from '../../hooks/useOrder'
+import { useOrder } from '../../hooks/useOrders'
+import { formatDate } from '../../lib/format'
+import { OrderActions } from './OrderActions'
 
 export function OrderDetailPage() {
   const id = Number(useParams().id)
@@ -31,6 +33,7 @@ export function OrderDetailPage() {
         <h1 className="text-2xl font-bold">Order #{o.id}</h1>
         <OrderStatusBadge status={o.status} />
       </div>
+      <OrderActions order={o} />
       <section className="rounded-card bg-surface p-6 shadow-card">
         <table className="w-full text-sm">
           <caption className="sr-only">Items</caption>
@@ -56,9 +59,9 @@ export function OrderDetailPage() {
       </section>
       <section className="rounded-card bg-surface p-6 text-sm shadow-card">
         <h2 className="mb-2 font-semibold">Ship to</h2>
-        <p>{o.shippingName} · {o.shippingPhone}</p>
+        <p>{o.shippingName} · {o.shippingPhone} · {o.customerEmail}</p>
         <p className="text-ink-muted">{o.shippingAddress}</p>
-        <p className="mt-2 text-ink-muted">Placed {new Date(o.createdAt).toLocaleString()}</p>
+        <p className="mt-2 text-ink-muted">Placed {formatDate(o.createdAt)}</p>
       </section>
     </article>
   )

@@ -53,3 +53,21 @@ export interface ProductQuery {
   sort?: ProductSort
   includeInactive?: boolean
 }
+
+// Body of createProduct / updateProduct. `stock` is used on create only (updates go through updateProductStock).
+export interface ProductRequest {
+  sku: string
+  name: string
+  description: string | null
+  price: number
+  stock?: number
+  brandId: number
+  categoryId: number
+  cpu: string
+  gpu: string | null
+  ramGb: number
+  storageGb: number
+  screenInches: number
+  isActive: boolean
+  imageUrls: string[]
+}

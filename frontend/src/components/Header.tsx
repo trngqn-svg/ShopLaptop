@@ -30,7 +30,15 @@ export function Header() {
           {status === 'ready' &&
             (user ? (
               <>
-                <span className="hidden text-sm text-ink-muted sm:inline">Hi, {user.fullName}</span>
+                <NavLink to="/orders" className={navClass}>
+                  My orders
+                </NavLink>
+                {user.roles.includes('Admin') && (
+                  <NavLink to="/admin" className={navClass}>
+                    Admin
+                  </NavLink>
+                )}
+                <span className="hidden text-sm text-ink-muted lg:inline">Hi, {user.fullName}</span>
                 <button type="button" onClick={logout} className="text-sm font-medium text-ink-muted hover:text-ink">
                   Log out
                 </button>

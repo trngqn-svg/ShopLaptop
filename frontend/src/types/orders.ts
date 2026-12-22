@@ -39,3 +39,10 @@ export interface CreateOrderRequest {
   shippingAddress: string
   items: { productId: number; quantity: number }[]
 }
+
+export interface OrderQuery {
+  page?: number
+  pageSize?: number
+  status?: OrderStatus
+  all?: boolean
+}

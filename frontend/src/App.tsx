@@ -1,15 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { ApiError } from './api/client'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { AuthProvider } from './context/AuthProvider'
 import { CartProvider } from './context/CartProvider'
+import { AdminBrandsPage } from './pages/admin/AdminBrandsPage'
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage'
+import { AdminLayout } from './pages/admin/AdminLayout'
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
+import { AdminProductsPage } from './pages/admin/products/AdminProductsPage'
+import { ProductFormPage } from './pages/admin/products/ProductFormPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { CartPage } from './pages/cart/CartPage'
 import { CheckoutPage } from './pages/checkout/CheckoutPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { MyOrdersPage } from './pages/orders/MyOrdersPage'
 import { OrderDetailPage } from './pages/orders/OrderDetailPage'
 import { ProductDetailPage } from './pages/products/ProductDetailPage'
 import { ProductListPage } from './pages/products/ProductListPage'
@@ -34,7 +41,21 @@ const router = createBrowserRouter([
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'checkout', element: <RequireAuth><CheckoutPage /></RequireAuth> },
+      { path: 'orders', element: <RequireAuth><MyOrdersPage /></RequireAuth> },
       { path: 'orders/:id', element: <RequireAuth><OrderDetailPage /></RequireAuth> },
+      {
+        path: 'admin',
+        element: <RequireAuth role="Admin"><AdminLayout /></RequireAuth>,
+        children: [
+          { index: true, element: <Navigate to="products" replace /> },
+          { path: 'products', element: <AdminProductsPage /> },
+          { path: 'products/new', element: <ProductFormPage /> },
+          { path: 'products/:id', element: <ProductFormPage /> },
+          { path: 'brands', element: <AdminBrandsPage /> },
+          { path: 'categories', element: <AdminCategoriesPage /> },
+          { path: 'orders', element: <AdminOrdersPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
