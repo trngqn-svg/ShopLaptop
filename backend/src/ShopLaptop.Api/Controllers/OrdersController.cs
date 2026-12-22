@@ -1,24 +1,44 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ShopLaptop.Core;
+using ShopLaptop.Core.Common;
+using ShopLaptop.Core.Orders;
 
 namespace ShopLaptop.Api.Controllers;
 
-// Stub: every action returns 501 until the implementation lands. Contract: docs/api/orders.md.
+// Contract: docs/api/orders.md. Every operation needs a logged-in user.
 [ApiController]
 [Route("api/orders")]
-public class OrdersController : ControllerBase
+[Authorize]
+public class OrdersController(IOrderService service) : ControllerBase
 {
+    private string UserId => User.FindFirstValue("sub")!;
+    private bool IsAdmin => User.IsInRole(Roles.Admin);
+
     [HttpPost]
-    public IActionResult Create() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<OrderDto>> Create(CreateOrderRequest request, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(UserId, request, ct);
+        return CreatedAtAction(nameof(Get), new { id = dto.Id }, dto);
+    }
 
     [HttpGet]
-    public IActionResult List() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<PagedResult<OrderSummaryDto>>> List(
+        string? status, int page = 1, int pageSize = 20, bool all = false, CancellationToken ct = default)
+    {
+        if (all && !IsAdmin) return Forbid();
+        return await service.ListAsync(UserId, new OrderQuery(page, pageSize, status, all), ct);
+    }
 
     [HttpGet("{id:int}")]
-    public IActionResult Get(int id) => StatusCode(StatusCodes.Status501NotImplemented);
+    public Task<OrderDto> Get(int id, CancellationToken ct) => service.GetAsync(id, UserId, IsAdmin, ct);
 
     [HttpPost("{id:int}/cancel")]
-    public IActionResult Cancel(int id) => StatusCode(StatusCodes.Status501NotImplemented);
+    public Task<OrderDto> Cancel(int id, CancellationToken ct) => service.CancelAsync(id, UserId, ct);
 
     [HttpPut("{id:int}/status")]
-    public IActionResult UpdateStatus(int id) => StatusCode(StatusCodes.Status501NotImplemented);
+    [Authorize(Roles = Roles.Admin)]
+    public Task<OrderDto> UpdateStatus(int id, UpdateOrderStatusRequest request, CancellationToken ct)
+        => service.UpdateStatusAsync(id, request, ct);
 }

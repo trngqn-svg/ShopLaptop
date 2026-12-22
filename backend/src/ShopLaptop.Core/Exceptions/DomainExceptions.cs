@@ -15,3 +15,9 @@ public sealed class ValidationException(IDictionary<string, string[]> errors)
 {
     public IDictionary<string, string[]> Errors { get; } = errors;
 }
+
+// 409 "Not enough stock." with the short products in a productIds extension (docs/api/orders.md).
+public sealed class InsufficientStockException(IReadOnlyList<int> productIds) : DomainException("Not enough stock.")
+{
+    public IReadOnlyList<int> ProductIds { get; } = productIds;
+}

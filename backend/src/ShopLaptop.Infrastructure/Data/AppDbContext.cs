@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
+using ShopLaptop.Core.Orders;
 using ShopLaptop.Infrastructure.Identity;
 
 namespace ShopLaptop.Infrastructure.Data;
@@ -13,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -47,6 +50,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasMany(p => p.Images).WithOne().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<ProductImage>().Property(i => i.Url).HasMaxLength(500);
+
+        builder.Entity<Order>(e =>
+        {
+            e.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(o => o.ShippingName).HasMaxLength(200);
+            e.Property(o => o.ShippingPhone).HasMaxLength(16);
+            e.Property(o => o.ShippingAddress).HasMaxLength(500);
+            e.Property(o => o.Total).HasPrecision(18, 2);
+            e.HasIndex(o => new { o.UserId, o.CreatedAt });
+            // Orders are history: deleting a user or product with orders is refused.
+            e.HasOne<AppUser>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<OrderItem>(e =>
+        {
+            e.Property(i => i.ProductName).HasMaxLength(200);
+            e.Property(i => i.UnitPrice).HasPrecision(18, 2);
+            e.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 
     private static void MapNamed<T>(ModelBuilder builder) where T : class, INamedEntity

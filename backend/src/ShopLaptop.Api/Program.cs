@@ -10,10 +10,12 @@ using ShopLaptop.Api;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Exceptions;
+using ShopLaptop.Core.Orders;
 using ShopLaptop.Infrastructure.Auth;
 using ShopLaptop.Infrastructure.Catalog;
 using ShopLaptop.Infrastructure.Data;
 using ShopLaptop.Infrastructure.Identity;
+using ShopLaptop.Infrastructure.Orders;
 
 DotEnv.Load();
 
@@ -55,6 +57,7 @@ builder.Services.AddScoped<INamedEntityService<CategoryDto>>(sp => new NamedEnti
     sp.GetRequiredService<AppDbContext>(), "Category", c => new CategoryDto(c.Id, c.Name, c.Slug)));
 
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
@@ -62,6 +65,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     var error = ctx.HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
     if (error is DomainException) ctx.ProblemDetails.Title = error.Message;
     if (error is ValidationException v) ctx.ProblemDetails.Extensions["errors"] = v.Errors;
+    if (error is InsufficientStockException stock) ctx.ProblemDetails.Extensions["productIds"] = stock.ProductIds;
 });
 
 // Validation error keys use the JSON (camelCase) names: errors.email, not errors.Email.
@@ -76,7 +80,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     {
         NotFoundException => StatusCodes.Status404NotFound,
         UnauthorizedException => StatusCodes.Status401Unauthorized,
-        ConflictException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
+        ConflictException or InsufficientStockException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
         ValidationException => StatusCodes.Status400BadRequest,
         _ => StatusCodes.Status500InternalServerError,
     },
