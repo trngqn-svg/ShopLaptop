@@ -1,0 +1,53 @@
+import { Link, useParams } from 'react-router'
+import { buttonClass } from '../../components/buttonClass'
+import { EmptyState } from '../../components/EmptyState'
+import { ErrorState } from '../../components/ErrorState'
+import { LoadingState } from '../../components/LoadingState'
+import { PriceTag } from '../../components/PriceTag'
+import { StockBadge } from '../../components/StockBadge'
+import { useProduct } from '../../hooks/useProducts'
+import { ApiError } from '../../api/client'
+import { ProductGallery } from './ProductGallery'
+import { SpecTable } from './SpecTable'
+
+export function ProductDetailPage() {
+  const { slug = '' } = useParams()
+  const product = useProduct(slug)
+
+  if (product.isPending) return <LoadingState label="Loading laptop…" />
+  if (product.isError) {
+    if (product.error instanceof ApiError && product.error.status === 404)
+      return (
+        <EmptyState
+          title="This laptop is not available"
+          message="It may have been removed from the shop."
+          action={<Link to="/" className={buttonClass('secondary')}>Back to all laptops</Link>}
+        />
+      )
+    return <ErrorState message={product.error.message} onRetry={() => product.refetch()} />
+  }
+
+  const p = product.data
+  return (
+    <article className="flex flex-col gap-8">
+      <nav aria-label="Breadcrumb" className="text-sm text-ink-muted">
+        <Link to="/" className="hover:text-ink">Laptops</Link> / <span aria-current="page">{p.name}</span>
+      </nav>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <ProductGallery name={p.name} imageUrls={p.imageUrls} />
+        <div className="flex flex-col gap-4">
+          <p className="text-sm font-medium uppercase tracking-wide text-ink-muted">{p.brand.name}</p>
+          <h1 className="text-3xl font-bold leading-tight">{p.name}</h1>
+          <div className="flex items-center gap-4">
+            <PriceTag value={p.price} size="lg" />
+            <StockBadge stock={p.stock} />
+          </div>
+          {p.description && <p className="whitespace-pre-line text-ink-muted">{p.description}</p>}
+          <div className="rounded-card bg-surface p-5 shadow-card">
+            <SpecTable product={p} />
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}

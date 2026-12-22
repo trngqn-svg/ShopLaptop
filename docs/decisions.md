@@ -25,3 +25,9 @@ Format: **context → decision → consequences**.
 - **Context:** The developer wants one obvious place for local settings in both apps, instead of `dotnet user-secrets` on the backend.
 - **Decision:** `backend/.env` and `frontend/.env`, both gitignored, each with a committed `.env.example`. The backend loads its file with a small built-in loader (`ShopLaptop.Api/DotEnv.cs`, no package), using `__` for nested keys. Real environment variables take precedence. Vite reads the frontend file natively.
 - **Consequences:** Secrets sit in plain text on the dev machine, the same as user-secrets. Prod uses real environment variables only. Supersedes the user-secrets setup that architecture.md used to describe.
+
+## ADR-005: Tailwind CSS for frontend styling
+- **Context:** CLAUDE.md left styling open (Tailwind / CSS Modules / MUI). The UI must use shared tokens and look the same everywhere.
+- **Decision:** Tailwind CSS v4 through `@tailwindcss/vite`. Colours, radius and shadows are defined once as tokens in `frontend/src/index.css` (`@theme`) and used by name (`bg-surface`, `text-ink-muted`, `rounded-card`, `shadow-card`). Spacing and type use Tailwind's scale. Shared looks live in components (`Button`, `PriceTag`, `ProductCard`...), not in copied class strings.
+- **Why not MUI:** a heavy runtime and its own look to fight. **Why not CSS Modules:** tokens and consistency would need more hand-written CSS.
+- **Consequences:** no hex values or arbitrary pixel values in components; a new colour or radius is added to `@theme` first.

@@ -59,7 +59,7 @@ Work that is not an endpoint (project scaffolding, config, migrations with no AP
 - Function components and hooks, TypeScript `strict`, no `any`.
 - All HTTP goes through `src/api/` (one `client.ts` + one module per resource). Components never call `fetch` directly.
 - `src/types/` mirrors the backend DTOs exactly. When a contract changes, update the types and API module in the same change.
-- Use TanStack Query for server state and React Router for routing. No Redux unless asked. Styling: `TODO: choose one (Tailwind / CSS Modules / MUI)`.
+- Use TanStack Query for server state and React Router for routing. No Redux unless asked. Styling: Tailwind CSS v4; design tokens live in `src/index.css` (`@theme`) ([ADR-005](docs/decisions.md#adr-005)).
 - Keep the access token in memory only and the refresh token in an httpOnly cookie. `localStorage` may hold the cart, never tokens.
 - Every page that fetches must handle loading, error and empty states. Use semantic HTML, `alt` text, labelled inputs and keyboard access.
 

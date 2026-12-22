@@ -51,6 +51,7 @@ ASP.NET Core Identity (user store, password hashing, lockout, roles) + JWT beare
 - `src/api/client.ts`: the single fetch wrapper. It adds the bearer token, refreshes once on 401, and turns `ProblemDetails` into thrown errors.
 - `src/api/<resource>.ts`: typed functions per contract (`getProducts`, `createOrder`...).
 - `src/types/`: TS types that mirror backend DTOs exactly (same names, camelCase fields).
+- Tailwind CSS v4, tokens in `src/index.css` ([ADR-005](decisions.md#adr-005)). Product list filters live in the URL query string.
 - TanStack Query for server state. React Router for routes. The cart lives in context + `localStorage` (cart data only, never tokens).
 
 ## Local setup
