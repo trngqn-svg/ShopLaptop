@@ -17,4 +17,7 @@ public class DeleteCategoryTests(ApiFactory factory) : NamedResourceTests(factor
 
     [Fact]
     public Task CAT_DELETE_04_as_customer_returns_403() => Delete_as_customer_returns_403("Gaming");
+
+    [Fact]
+    public Task CAT_DELETE_05_in_use_by_a_product_returns_409() => Delete_in_use_returns_409("Gaming", "categoryId", "/api/brands", "brandId", "Category is still used by products.");
 }

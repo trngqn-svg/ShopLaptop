@@ -215,10 +215,10 @@ Hard-deletes a brand.
 | 401 | no / invalid token | — |
 | 403 | not Admin | — |
 | 404 | no brand with that id | ProblemDetails |
-| 409 | products still use the brand (from the products contract on, see below) | ProblemDetails |
+| 409 | any product (active or not) uses the brand | ProblemDetails, `title` = "Brand is still used by products." |
 
 **Business rules**
-- Products are not built yet. When the products contract lands, deleting a brand that has products will return 409, and that acceptance criterion will be added here in the same `test(products)` commit.
+- A brand that any product uses, active or not, cannot be deleted: 409 ([products.md](products.md#shared-behaviour)).
 
 **Acceptance criteria**
 
@@ -228,6 +228,7 @@ Hard-deletes a brand.
 | BRD-DELETE-02 | an Admin token | DELETE `/api/brands/999` | 404 |
 | BRD-DELETE-03 | a brand, no token | DELETE its id | 401, the brand still exists |
 | BRD-DELETE-04 | a brand, a Customer token | DELETE its id | 403, the brand still exists |
+| BRD-DELETE-05 | a brand used by a product, an Admin token | DELETE its id | 409, `title` = "Brand is still used by products.", the brand still exists |
 
 ---
 
@@ -240,3 +241,4 @@ Hard-deletes a brand.
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-21 | Initial contract, `Approved` | the `test(brands, categories)` commit |
+| 2026-12-22 | Added `BRD-DELETE-05`: delete of a brand used by products returns 409 | the `test(products)` commit |

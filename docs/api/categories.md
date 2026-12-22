@@ -215,10 +215,10 @@ Hard-deletes a category.
 | 401 | no / invalid token | — |
 | 403 | not Admin | — |
 | 404 | no category with that id | ProblemDetails |
-| 409 | products still use the category (from the products contract on, see below) | ProblemDetails |
+| 409 | any product (active or not) uses the category | ProblemDetails, `title` = "Category is still used by products." |
 
 **Business rules**
-- Products are not built yet. When the products contract lands, deleting a category that has products will return 409, and that acceptance criterion will be added here in the same `test(products)` commit.
+- A category that any product uses, active or not, cannot be deleted: 409 ([products.md](products.md#shared-behaviour)).
 
 **Acceptance criteria**
 
@@ -228,6 +228,7 @@ Hard-deletes a category.
 | CAT-DELETE-02 | an Admin token | DELETE `/api/categories/999` | 404 |
 | CAT-DELETE-03 | a category, no token | DELETE its id | 401, the category still exists |
 | CAT-DELETE-04 | a category, a Customer token | DELETE its id | 403, the category still exists |
+| CAT-DELETE-05 | a category used by a product, an Admin token | DELETE its id | 409, `title` = "Category is still used by products.", the category still exists |
 
 ---
 
@@ -240,3 +241,4 @@ Hard-deletes a category.
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-21 | Initial contract, `Approved` | the `test(brands, categories)` commit |
+| 2026-12-22 | Added `CAT-DELETE-05`: delete of a category used by products returns 409 | the `test(products)` commit |

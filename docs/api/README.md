@@ -39,3 +39,4 @@ Every endpoint goes through these steps, in order:
 | Auth | [auth.md](auth.md) | `Approved` |
 | Brands | [brands.md](brands.md) | `Approved` |
 | Categories | [categories.md](categories.md) | `Approved` |
+| Products | [products.md](products.md) | `Approved` |

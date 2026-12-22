@@ -21,7 +21,7 @@ User 1──* RefreshToken
 | `Id` | int | PK |
 | `Sku` | string ≤50 | unique |
 | `Name` | string ≤200 | required |
-| `Slug` | string ≤220 | unique, used in URLs |
+| `Slug` | string ≤260 | unique, used in URLs, generated from `Name` + `Sku` (see [products.md](api/products.md#shared-behaviour)) |
 | `Description` | text | optional |
 | `Price` | decimal(18,2) | > 0 |
 | `Stock` | int | ≥ 0 |

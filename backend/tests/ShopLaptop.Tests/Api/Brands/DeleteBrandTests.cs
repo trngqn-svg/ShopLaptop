@@ -17,4 +17,7 @@ public class DeleteBrandTests(ApiFactory factory) : NamedResourceTests(factory, 
 
     [Fact]
     public Task BRD_DELETE_04_as_customer_returns_403() => Delete_as_customer_returns_403("Dell");
+
+    [Fact]
+    public Task BRD_DELETE_05_in_use_by_a_product_returns_409() => Delete_in_use_returns_409("Dell", "brandId", "/api/categories", "categoryId", "Brand is still used by products.");
 }

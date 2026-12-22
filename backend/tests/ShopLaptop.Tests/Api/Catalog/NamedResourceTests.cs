@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Infrastructure.Data;
 using ShopLaptop.Tests.Api.Auth;
+using ShopLaptop.Tests.Api.Products;
 using ShopLaptop.Tests.Support;
 
 namespace ShopLaptop.Tests.Api.Catalog;
@@ -225,6 +226,25 @@ public abstract class NamedResourceTests(ApiFactory factory, string path, string
         var response = await SendAsync(HttpMethod.Delete, $"{path}/{item.Id}", await CustomerTokenAsync());
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Client.GetAsync($"{path}/{item.Id}")).StatusCode);
+    }
+
+    // Products reference brands and categories, so the "other" resource is created too (docs/api/products.md).
+    protected async Task Delete_in_use_returns_409(string name, string field, string otherPath, string otherField, string inUseTitle)
+    {
+        var item = await CreateAsync(name);
+        var other = await SendAsync(HttpMethod.Post, otherPath, await AdminTokenAsync(), new { name = "Other" });
+        var otherId = (await other.Content.ReadFromJsonAsync<NamedItem>())!.Id;
+        var body = ProductTestBase.ValidBody(0, 0, "SKU-1", "Laptop 1");
+        body[field] = item.Id;
+        body[otherField] = otherId;
+        var product = await SendAsync(HttpMethod.Post, ProductTestBase.Path, await AdminTokenAsync(), body);
+        Assert.Equal(HttpStatusCode.Created, product.StatusCode);
+
+        var response = await SendAsync(HttpMethod.Delete, $"{path}/{item.Id}", await AdminTokenAsync());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(inUseTitle, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Title);
         Assert.Equal(HttpStatusCode.OK, (await Client.GetAsync($"{path}/{item.Id}")).StatusCode);
     }
 
