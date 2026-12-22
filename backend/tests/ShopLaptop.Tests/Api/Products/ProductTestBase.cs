@@ -162,7 +162,7 @@ public abstract class ProductTestBase(ApiFactory factory) : ApiTestBase(factory)
         return (int)JsonNode.Parse(await response.Content.ReadAsStringAsync())!["id"]!;
     }
 
-    private Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string? token, object? body = null)
+    protected Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string? token, object? body = null)
     {
         var request = new HttpRequestMessage(method, url);
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
