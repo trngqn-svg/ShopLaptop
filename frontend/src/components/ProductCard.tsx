@@ -12,7 +12,7 @@ interface Props {
 export function ProductCard({ product }: Props) {
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-card bg-surface shadow-card transition-shadow hover:shadow-card-hover">
-      <ProductImage src={product.thumbnailUrl} alt={product.name} className="aspect-4/3" />
+      <ProductImage src={product.thumbnailUrl} alt={product.name} className="aspect-4/3 w-full" />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{product.brand.name}</p>
         <h3 className="font-semibold leading-snug">

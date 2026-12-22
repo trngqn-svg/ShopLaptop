@@ -16,6 +16,6 @@ export function ProductImage({ src, alt, className = '' }: Props) {
       </div>
     )
   return (
-    <img src={src} alt={alt} loading="lazy" onError={() => setFailedSrc(src)} className={`w-full bg-canvas object-contain ${className}`} />
+    <img src={src} alt={alt} loading="lazy" onError={() => setFailedSrc(src)} className={`bg-canvas object-contain ${className}`} />
   )
 }

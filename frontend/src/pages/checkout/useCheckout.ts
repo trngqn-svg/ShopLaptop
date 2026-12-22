@@ -1,0 +1,51 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { ApiError } from '../../api/client'
+import { createOrder } from '../../api/orders'
+import { useCart } from '../../hooks/useCart'
+import { fieldErrors } from '../../lib/problem'
+
+export interface ShippingInfo {
+  shippingName: string
+  shippingPhone: string
+  shippingAddress: string
+}
+
+// Places the order from the cart and explains failures in cart terms (which laptop is short or gone).
+export function useCheckout() {
+  const { lines, clear } = useCart()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const mutation = useMutation({
+    mutationFn: (shipping: ShippingInfo) =>
+      createOrder({ ...shipping, items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) }),
+    onSuccess: (order) => {
+      clear()
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+      queryClient.invalidateQueries({ queryKey: ['products'] }) // stock changed
+      navigate(`/orders/${order.id}?placed=1`, { replace: true })
+    },
+  })
+
+  const error = mutation.error
+  const fields = fieldErrors(error)
+  const nameOf = (productId: number) => lines.find((l) => l.productId === productId)?.name ?? `Product #${productId}`
+
+  const shortProducts =
+    error instanceof ApiError && error.status === 409 ? (error.problem.productIds ?? []).map(nameOf) : []
+  // items[i].productId errors point at cart lines by index, in the order they were sent.
+  const unavailableProducts = lines.filter((_, i) => fields[`items[${i}].productId`]).map((l) => l.name)
+  const shippingErrors = { shippingName: fields.shippingName, shippingPhone: fields.shippingPhone, shippingAddress: fields.shippingAddress }
+  const known = shortProducts.length > 0 || unavailableProducts.length > 0 || Object.values(shippingErrors).some(Boolean)
+
+  return {
+    placeOrder: mutation.mutate,
+    isPlacing: mutation.isPending,
+    isPlaced: mutation.isSuccess,
+    shippingErrors,
+    shortProducts,
+    unavailableProducts,
+    otherError: error && !known ? (fields.items ?? error.message) : null,
+  }
+}

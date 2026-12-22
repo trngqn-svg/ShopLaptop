@@ -7,6 +7,7 @@ import { PriceTag } from '../../components/PriceTag'
 import { StockBadge } from '../../components/StockBadge'
 import { useProduct } from '../../hooks/useProducts'
 import { ApiError } from '../../api/client'
+import { AddToCart } from './AddToCart'
 import { ProductGallery } from './ProductGallery'
 import { SpecTable } from './SpecTable'
 
@@ -42,6 +43,7 @@ export function ProductDetailPage() {
             <PriceTag value={p.price} size="lg" />
             <StockBadge stock={p.stock} />
           </div>
+          <AddToCart product={p} />
           {p.description && <p className="whitespace-pre-line text-ink-muted">{p.description}</p>}
           <div className="rounded-card bg-surface p-5 shadow-card">
             <SpecTable product={p} />
