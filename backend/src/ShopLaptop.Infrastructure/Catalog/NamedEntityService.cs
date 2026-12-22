@@ -55,7 +55,15 @@ public sealed class NamedEntityService<TEntity, TDto>(AppDbContext db, string la
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        if (await Set.Where(e => e.Id == id).ExecuteDeleteAsync(ct) == 0) throw NotFound();
+        try
+        {
+            if (await Set.Where(e => e.Id == id).ExecuteDeleteAsync(ct) == 0) throw NotFound();
+        }
+        catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation)
+        {
+            // Products reference it (FK with ON DELETE RESTRICT).
+            throw new ConflictException($"{label} is still used by products.");
+        }
     }
 
     private async Task ThrowIfSlugTakenAsync(string slug, int? exceptId, CancellationToken ct)

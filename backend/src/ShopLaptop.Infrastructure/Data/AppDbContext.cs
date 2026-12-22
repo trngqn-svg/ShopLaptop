@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -26,6 +28,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         MapNamed<Brand>(builder);
         MapNamed<Category>(builder);
+
+        builder.Entity<Product>(e =>
+        {
+            e.Property(p => p.Sku).HasMaxLength(50);
+            e.Property(p => p.Name).HasMaxLength(200);
+            e.Property(p => p.Slug).HasMaxLength(260);
+            e.Property(p => p.Description).HasMaxLength(5000);
+            e.Property(p => p.Price).HasPrecision(18, 2);
+            e.Property(p => p.Cpu).HasMaxLength(100);
+            e.Property(p => p.Gpu).HasMaxLength(100);
+            e.Property(p => p.ScreenInches).HasPrecision(3, 1);
+            e.Property(p => p.Version).IsRowVersion(); // Npgsql maps a uint row version to xmin
+            e.HasIndex(p => p.Slug).IsUnique();
+            // Case-insensitive sku uniqueness is a unique index on lower("Sku"), created in the AddProducts migration.
+            e.HasOne(p => p.Brand).WithMany().HasForeignKey(p => p.BrandId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Category).WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(p => p.Images).WithOne().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ProductImage>().Property(i => i.Url).HasMaxLength(500);
     }
 
     private static void MapNamed<T>(ModelBuilder builder) where T : class, INamedEntity

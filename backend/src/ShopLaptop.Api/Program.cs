@@ -54,6 +54,8 @@ builder.Services.AddScoped<INamedEntityService<BrandDto>>(sp => new NamedEntityS
 builder.Services.AddScoped<INamedEntityService<CategoryDto>>(sp => new NamedEntityService<Category, CategoryDto>(
     sp.GetRequiredService<AppDbContext>(), "Category", c => new CategoryDto(c.Id, c.Name, c.Slug)));
 
+builder.Services.AddScoped<IProductService, ProductService>();
+
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
     // Domain exceptions carry a message meant for the client; anything else stays a bare 500.
