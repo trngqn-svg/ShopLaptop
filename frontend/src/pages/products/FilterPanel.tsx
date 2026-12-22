@@ -16,10 +16,9 @@ interface Props {
   onClear: () => void
 }
 
-// Checkboxes apply at once; the text and price fields apply on "Apply" so typing does not fire a request per key.
+// Search lives in the header. Checkboxes apply at once; the CPU and price fields apply on "Apply" so typing does not fire a request per key.
 export function FilterPanel({ query, brands, categories, onChange, onClear }: Props) {
   const [text, setText] = useState({
-    q: query.q ?? '',
     cpu: query.cpu ?? '',
     minPrice: query.minPrice?.toString() ?? '',
     maxPrice: query.maxPrice?.toString() ?? '',
@@ -34,7 +33,6 @@ export function FilterPanel({ query, brands, categories, onChange, onClear }: Pr
     e.preventDefault()
     if (priceError) return
     onChange({
-      q: text.q.trim() || undefined,
       cpu: text.cpu.trim() || undefined,
       minPrice: text.minPrice === '' ? undefined : Number(text.minPrice),
       maxPrice: text.maxPrice === '' ? undefined : Number(text.maxPrice),
@@ -44,7 +42,6 @@ export function FilterPanel({ query, brands, categories, onChange, onClear }: Pr
   return (
     <aside aria-label="Filters" className="flex flex-col gap-6 rounded-card bg-surface p-5 shadow-card">
       <form onSubmit={apply} className="flex flex-col gap-4">
-        <FormField id="filter-q" label="Search" type="search" placeholder="Name or SKU" maxLength={100} value={text.q} onChange={set('q')} />
         <FormField id="filter-cpu" label="CPU" placeholder="e.g. i7, Ryzen 7" maxLength={100} value={text.cpu} onChange={set('cpu')} />
         <div className="grid grid-cols-2 gap-3">
           <FormField id="filter-min" label="Min price" type="number" min={0} inputMode="decimal" value={text.minPrice} onChange={set('minPrice')} />
