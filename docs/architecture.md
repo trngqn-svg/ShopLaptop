@@ -80,3 +80,4 @@ Backend tests use a **separate database, `shoplaptop_test`, on the same local Po
 - **Safety guard:** the fixture refuses to run unless the database name ends with `_test`.
 - Tests share one DB, so they run sequentially: put all API test classes in one xUnit `[Collection]`.
 - Never use the EF in-memory provider. It ignores constraints, transactions and Postgres behaviour.
+- CI ([ci.yml](../.github/workflows/ci.yml)) runs the backend tests and the frontend lint and build on every PR and every push to `main`.
