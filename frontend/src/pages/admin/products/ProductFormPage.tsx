@@ -27,7 +27,7 @@ export function ProductFormPage() {
   })
 
   if (!isNew && product.isPending) return <LoadingState />
-  if (!isNew && product.isError) return <ErrorState message={product.error.message} onRetry={() => product.refetch()} />
+  if (!isNew && product.isError) return <ErrorState title="We couldn’t load this product" message={product.error.message} onRetry={() => product.refetch()} retrying={product.isFetching} />
 
   const errors = fieldErrors(save.error)
   return (

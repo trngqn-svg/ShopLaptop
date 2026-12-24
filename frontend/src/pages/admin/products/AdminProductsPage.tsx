@@ -33,7 +33,7 @@ export function AdminProductsPage() {
       {products.isPending ? (
         <LoadingState />
       ) : products.isError ? (
-        <ErrorState message={products.error.message} onRetry={() => products.refetch()} />
+        <ErrorState title="We couldn’t load the products" message={products.error.message} onRetry={() => products.refetch()} retrying={products.isFetching} />
       ) : products.data.items.length === 0 ? (
         <EmptyState title="No products found" />
       ) : (

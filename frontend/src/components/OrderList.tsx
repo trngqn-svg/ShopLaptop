@@ -42,7 +42,7 @@ export function OrderList({ title, all = false }: Props) {
       {orders.isPending ? (
         <LoadingState label="Loading orders…" />
       ) : orders.isError ? (
-        <ErrorState message={orders.error.message} onRetry={() => orders.refetch()} />
+        <ErrorState title="We couldn’t load the orders" message={orders.error.message} onRetry={() => orders.refetch()} retrying={orders.isFetching} />
       ) : orders.data.items.length === 0 ? (
         <EmptyState title={status ? `No ${status.toLowerCase()} orders` : 'No orders yet'} />
       ) : (

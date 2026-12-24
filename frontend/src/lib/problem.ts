@@ -6,4 +6,4 @@ export function fieldErrors(error: unknown): Record<string, string> {
   return Object.fromEntries(Object.entries(error.problem.errors).map(([key, messages]) => [key, messages[0] ?? '']))
 }
 
-export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.')
+export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'That didn’t work. Please try again.')

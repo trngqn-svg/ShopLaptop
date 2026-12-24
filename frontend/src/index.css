@@ -25,10 +25,49 @@
 }
 
 @layer base {
+  /* Keeps focused or linked content clear of the sticky header. */
+  html {
+    @apply scroll-pt-32 sm:scroll-pt-20;
+    /* Reserve the scrollbar so the page does not shift sideways when a filter shortens the list. */
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
+  }
+
+  /* The open list of every <select>. Browsers without base-select keep their system list. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      @apply items-center;
+    }
+    select::picker-icon {
+      @apply text-ink-muted transition-transform;
+    }
+    select:open::picker-icon {
+      @apply rotate-180;
+    }
+    ::picker(select) {
+      @apply mt-1 rounded-control border border-border bg-surface p-1 shadow-card-hover;
+    }
+    option {
+      @apply flex cursor-pointer items-center gap-2 rounded-control px-2 py-2 text-sm outline-none;
+    }
+    option:hover,
+    option:focus-visible {
+      @apply bg-canvas;
+    }
+    option:checked {
+      @apply bg-primary-soft font-medium text-primary;
+    }
+    option::checkmark {
+      @apply order-1 ml-auto;
+    }
   }
 }
