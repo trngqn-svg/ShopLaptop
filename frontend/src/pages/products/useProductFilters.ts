@@ -23,6 +23,7 @@ export function useProductFilters() {
     pageSize: PAGE_SIZE,
     q: params.get('q') ?? undefined,
     cpu: params.get('cpu') ?? undefined,
+    gpu: params.getAll('gpu').filter(Boolean),
     brandId: numbers(params, 'brandId'),
     categoryId: numbers(params, 'categoryId'),
     ramGb: numbers(params, 'ramGb'),
@@ -46,7 +47,12 @@ export function useProductFilters() {
     setParams(out)
   }
 
-  const clear = () => setParams(new URLSearchParams())
+  // Filters only: the search term, category and sort order stay.
+  const clearFilters = () =>
+    update({ cpu: undefined, minPrice: undefined, maxPrice: undefined, gpu: [], brandId: [], ramGb: [], storageGb: [] })
 
-  return { query, update, clear }
+  // Everything, search included: back to the full list.
+  const reset = () => setParams(new URLSearchParams())
+
+  return { query, update, clearFilters, reset }
 }

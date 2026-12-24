@@ -52,7 +52,7 @@ export function NamedResourcePage({ title, noun, queryKey, list, create, update,
       {items.isPending ? (
         <LoadingState />
       ) : items.isError ? (
-        <ErrorState message={items.error.message} onRetry={() => items.refetch()} />
+        <ErrorState title={`We couldn’t load the ${title.toLowerCase()}`} message={items.error.message} onRetry={() => items.refetch()} retrying={items.isFetching} />
       ) : items.data.items.length === 0 ? (
         <EmptyState title={`No ${title.toLowerCase()} yet`} />
       ) : (

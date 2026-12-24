@@ -10,5 +10,7 @@ export function useCatalogOptions() {
     queryFn: ({ signal }) => getCategories(signal),
     staleTime: 300_000,
   })
-  return { brands: brands.data?.items ?? [], categories: categories.data?.items ?? [] }
+  const retryFailed = () => [brands, categories].forEach((query) => query.isError && query.refetch())
+
+  return { brands: brands.data?.items ?? [], categories: categories.data?.items ?? [], retryFailed }
 }

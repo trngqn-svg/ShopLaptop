@@ -4,12 +4,17 @@ import type { ProblemDetails } from '../types/common'
 // The single fetch wrapper (docs/architecture.md#frontend). The access token lives only in this module's memory;
 // the refresh token is an httpOnly cookie the browser sends to /api/auth by itself.
 
+// Shown to customers as is, so no status codes or technical words.
+const SERVER_TROUBLE = 'We’re having trouble on our side. Please try again in a few minutes.'
+const REQUEST_REFUSED = 'We couldn’t complete that request. Please try again.'
+const NO_CONNECTION = 'We can’t reach the shop right now. Check your internet connection and try again.'
+
 export class ApiError extends Error {
   readonly status: number
   readonly problem: ProblemDetails
 
   constructor(status: number, problem: ProblemDetails) {
-    super(problem.title ?? `Request failed (${status})`)
+    super(status >= 500 ? SERVER_TROUBLE : (problem.title ?? REQUEST_REFUSED))
     this.status = status
     this.problem = problem
   }
@@ -44,7 +49,7 @@ export function refreshSession(): Promise<AuthResponse | null> {
   return refreshing
 }
 
-type Query = Record<string, string | number | boolean | number[] | undefined>
+type Query = Record<string, string | number | boolean | number[] | string[] | undefined>
 
 export function toQueryString(query: Query): string {
   const params = new URLSearchParams()
@@ -74,6 +79,9 @@ export async function api<T>(path: string, options: RequestOptions = {}, retried
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     signal: options.signal,
     credentials: 'same-origin',
+  }).catch((error: unknown) => {
+    // fetch rejects with TypeError when there is no connection; an abort must stay an AbortError.
+    throw error instanceof TypeError ? new Error(NO_CONNECTION, { cause: error }) : error
   })
 
   if (res.status === 401 && !retried && !path.startsWith('/api/auth/')) {

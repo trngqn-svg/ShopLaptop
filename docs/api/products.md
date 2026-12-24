@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | `Approved` |
-| **Owner / last change** | Tran Trong Quan, 2026-12-22 |
+| **Owner / last change** | Tran Trong Quan, 2026-12-24 |
 | **Domain rules used** | [domain-model.md](../domain-model.md#entities) `Product`, `ProductImage`; [business rules](../domain-model.md#business-rules) 6 |
 
 ## Summary
@@ -138,6 +138,7 @@ parameters:
   - { name: minPrice,        in: query, schema: { type: number, minimum: 0 }, description: "Inclusive" }
   - { name: maxPrice,        in: query, schema: { type: number, minimum: 0 }, description: "Inclusive" }
   - { name: cpu,             in: query, schema: { type: string, maxLength: 100 }, description: "Case-insensitive substring of cpu, e.g. i7" }
+  - { name: gpu,             in: query, schema: { type: array, items: { type: string, maxLength: 100 } }, explode: true, description: "?gpu=RTX 4060&gpu=RTX 4070. Each value is trimmed and matches as a case-insensitive substring of gpu. Blank values are ignored. Products with gpu = null never match" }
   - { name: ramGb,           in: query, schema: { type: array, items: { type: integer } }, explode: true }
   - { name: storageGb,       in: query, schema: { type: array, items: { type: integer } }, explode: true }
   - { name: sort,            in: query, schema: { type: string, enum: [newest, price_asc, price_desc, name_asc], default: newest } }
@@ -152,7 +153,7 @@ Unknown brand or category ids simply match nothing (not 400).
 | Status | When | Body |
 |--------|------|------|
 | 200 | always, even when empty | `PagedResult<ProductSummaryDto>` |
-| 400 | `page` < 1, `pageSize` outside 1–100, `minPrice` > `maxPrice`, unknown `sort`, `q`/`cpu` over 100 characters | ProblemDetails + `errors.<param>` (`errors.minPrice` for the price range) |
+| 400 | `page` < 1, `pageSize` outside 1–100, `minPrice` > `maxPrice`, unknown `sort`, `q`/`cpu` or any `gpu` value over 100 characters | ProblemDetails + `errors.<param>` (`errors.minPrice` for the price range) |
 | 401 | `includeInactive=true` with an invalid token | — |
 | 403 | `includeInactive=true` without an Admin token | — |
 
@@ -180,6 +181,9 @@ Unknown brand or category ids simply match nothing (not 400).
 | PRD-LIST-18 | — | GET `?minPrice=2000&maxPrice=1000` | 400, `errors.minPrice` present |
 | PRD-LIST-19 | — | GET `?sort=cheapest` | 400, `errors.sort` present |
 | PRD-LIST-20 | — | GET `?pageSize=101` | 400, `errors.pageSize` present |
+| PRD-LIST-21 | gpus `NVIDIA RTX 4060`, `NVIDIA RTX 4070` and `null` | GET `?gpu=rtx 4060` | 200, the RTX 4060 product only |
+| PRD-LIST-22 | gpus `NVIDIA RTX 4060`, `NVIDIA RTX 4070`, `NVIDIA RTX 4080` and `null` | GET `?gpu=RTX 4060&gpu=RTX 4070&gpu=` | 200, the RTX 4060 and RTX 4070 products (the blank value is ignored) |
+| PRD-LIST-23 | — | GET `?gpu=RTX 4060&gpu=<101 characters>` | 400, `errors.gpu` present |
 
 ---
 

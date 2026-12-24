@@ -13,7 +13,7 @@ ShopLaptop is an online shop that sells laptops. Customers browse and filter lap
 ## MVP scope
 
 In scope:
-- Product catalogue: list, search, filter (brand, price range, CPU, RAM, storage), sort, paginate
+- Product catalogue: list, search, filter (brand, price range, CPU, GPU, RAM, storage), sort, paginate
 - Product detail page with specs and images
 - Cart: client-side for guests, sent to the server only at checkout
 - Checkout: shipping info, payment is **cash on delivery** only

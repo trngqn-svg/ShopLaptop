@@ -215,4 +215,34 @@ public class ListProductsTests(ApiFactory factory) : ProductTestBase(factory)
     [Fact]
     public async Task PRD_LIST_20_page_size_over_100_returns_400()
         => await RegisterTests.AssertValidationErrorAsync(await GetAsync(Path + "?pageSize=101"), "pageSize");
+
+    [Fact]
+    public async Task PRD_LIST_21_filters_by_gpu_substring_case_insensitive()
+    {
+        var rtx4060 = await CreateAsync(("gpu", "NVIDIA RTX 4060"));
+        await CreateAsync(("gpu", "NVIDIA RTX 4070"));
+        await CreateAsync(("gpu", null));
+
+        var page = await ListAsync("?gpu=rtx%204060");
+
+        Assert.Equal([rtx4060.Id], page.Items.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task PRD_LIST_22_filters_by_several_gpus_and_ignores_blank()
+    {
+        var rtx4060 = await CreateAsync(("gpu", "NVIDIA RTX 4060"));
+        var rtx4070 = await CreateAsync(("gpu", "NVIDIA RTX 4070"));
+        await CreateAsync(("gpu", "NVIDIA RTX 4080"));
+        await CreateAsync(("gpu", null));
+
+        var page = await ListAsync("?gpu=RTX%204060&gpu=RTX%204070&gpu=");
+
+        Assert.Equal([rtx4060.Id, rtx4070.Id], page.Items.Select(p => p.Id).Order());
+    }
+
+    [Fact]
+    public async Task PRD_LIST_23_gpu_over_100_characters_returns_400()
+        => await RegisterTests.AssertValidationErrorAsync(
+            await GetAsync(Path + $"?gpu=RTX%204060&gpu={new string('x', 101)}"), "gpu");
 }

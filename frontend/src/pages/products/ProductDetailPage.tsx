@@ -25,7 +25,7 @@ export function ProductDetailPage() {
           action={<Link to="/" className={buttonClass('secondary')}>Back to all laptops</Link>}
         />
       )
-    return <ErrorState message={product.error.message} onRetry={() => product.refetch()} />
+    return <ErrorState title="We couldn’t load this laptop" message={product.error.message} onRetry={() => product.refetch()} retrying={product.isFetching} />
   }
 
   const p = product.data

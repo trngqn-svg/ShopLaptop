@@ -18,7 +18,7 @@ export function OrderDetailPage() {
   if (!Number.isInteger(id) || (order.error instanceof ApiError && order.error.status === 404))
     return <EmptyState title="Order not found" action={<Link to="/" className={buttonClass('secondary')}>Back to the shop</Link>} />
   if (order.isPending) return <LoadingState label="Loading order…" />
-  if (order.isError) return <ErrorState message={order.error.message} onRetry={() => order.refetch()} />
+  if (order.isError) return <ErrorState title="We couldn’t load this order" message={order.error.message} onRetry={() => order.refetch()} retrying={order.isFetching} />
 
   const o = order.data
   return (

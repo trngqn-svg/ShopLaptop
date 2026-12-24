@@ -37,5 +37,5 @@ public sealed class UpdateStockRequest
 
 public sealed record ProductQuery(
     int Page = 1, int PageSize = 20, string? Q = null, int[]? BrandId = null, int[]? CategoryId = null,
-    decimal? MinPrice = null, decimal? MaxPrice = null, string? Cpu = null, int[]? RamGb = null, int[]? StorageGb = null,
+    decimal? MinPrice = null, decimal? MaxPrice = null, string? Cpu = null, string?[]? Gpu = null, int[]? RamGb = null, int[]? StorageGb = null,
     string? Sort = null, bool IncludeInactive = false);
