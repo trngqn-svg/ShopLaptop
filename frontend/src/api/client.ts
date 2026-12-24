@@ -44,7 +44,7 @@ export function refreshSession(): Promise<AuthResponse | null> {
   return refreshing
 }
 
-type Query = Record<string, string | number | boolean | number[] | undefined>
+type Query = Record<string, string | number | boolean | number[] | string[] | undefined>
 
 export function toQueryString(query: Query): string {
   const params = new URLSearchParams()

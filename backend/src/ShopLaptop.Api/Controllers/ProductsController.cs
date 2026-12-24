@@ -17,13 +17,13 @@ public class ProductsController(IProductService service) : ControllerBase
     public async Task<ActionResult<PagedResult<ProductSummaryDto>>> List(
         [FromQuery] string? q, [FromQuery] int[] brandId, [FromQuery] int[] categoryId,
         [FromQuery] decimal? minPrice, [FromQuery] decimal? maxPrice, [FromQuery] string? cpu,
-        [FromQuery] int[] ramGb, [FromQuery] int[] storageGb, [FromQuery] string? sort,
+        [FromQuery] string?[] gpu, [FromQuery] int[] ramGb, [FromQuery] int[] storageGb, [FromQuery] string? sort,
         int page = 1, int pageSize = 20, bool includeInactive = false, CancellationToken ct = default)
     {
         if (includeInactive && User.Identity?.IsAuthenticated != true) return Challenge();
         if (includeInactive && !IsAdmin) return Forbid();
         return await service.ListAsync(new ProductQuery(page, pageSize, q, brandId, categoryId, minPrice, maxPrice, cpu,
-            ramGb, storageGb, sort, includeInactive), ct);
+            gpu, ramGb, storageGb, sort, includeInactive), ct);
     }
 
     [HttpGet("{id:int}")]

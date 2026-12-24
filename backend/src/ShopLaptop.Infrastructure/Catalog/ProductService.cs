@@ -34,6 +34,8 @@ public sealed class ProductService(AppDbContext db) : IProductService
         if (!string.IsNullOrEmpty(text)) query = query.Where(p => p.Name.ToLower().Contains(text) || p.Sku.ToLower().Contains(text));
         var cpu = q.Cpu?.Trim().ToLower();
         if (!string.IsNullOrEmpty(cpu)) query = query.Where(p => p.Cpu.ToLower().Contains(cpu));
+        var gpus = (q.Gpu ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g!.Trim().ToLower()).ToArray();
+        if (gpus.Length > 0) query = query.Where(p => p.Gpu != null && gpus.Any(g => p.Gpu.ToLower().Contains(g)));
         if (q.BrandId is { Length: > 0 } brands) query = query.Where(p => brands.Contains(p.BrandId));
         if (q.CategoryId is { Length: > 0 } categories) query = query.Where(p => categories.Contains(p.CategoryId));
         if (q.RamGb is { Length: > 0 } rams) query = query.Where(p => rams.Contains(p.RamGb));

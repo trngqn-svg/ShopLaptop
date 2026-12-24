@@ -86,7 +86,7 @@ public static class ProductRules
         => r.Stock is >= 0 ? r.Stock.Value
             : throw new ValidationException(new Dictionary<string, string[]> { ["stock"] = ["Stock must be 0 or more."] });
 
-    /// <exception cref="ValidationException">errors.page, pageSize, minPrice, maxPrice, sort, q, cpu</exception>
+    /// <exception cref="ValidationException">errors.page, pageSize, minPrice, maxPrice, sort, q, cpu, gpu</exception>
     public static void EnsureValid(ProductQuery q)
     {
         new PageQuery(q.Page, q.PageSize).EnsureValid();
@@ -97,6 +97,7 @@ public static class ProductRules
         if (q.Sort is not null && !Sorts.Contains(q.Sort)) errors["sort"] = [$"sort must be one of: {string.Join(", ", Sorts)}."];
         if (q.Q?.Trim().Length > MaxSearchLength) errors["q"] = [$"q must be at most {MaxSearchLength} characters."];
         if (q.Cpu?.Trim().Length > MaxSearchLength) errors["cpu"] = [$"cpu must be at most {MaxSearchLength} characters."];
+        if (q.Gpu?.Any(g => g?.Trim().Length > MaxSearchLength) == true) errors["gpu"] = [$"Each gpu must be at most {MaxSearchLength} characters."];
         if (errors.Count > 0) throw new ValidationException(errors);
     }
 

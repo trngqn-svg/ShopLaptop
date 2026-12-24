@@ -48,6 +48,7 @@ export interface ProductQuery {
   minPrice?: number
   maxPrice?: number
   cpu?: string
+  gpu?: string[]
   ramGb?: number[]
   storageGb?: number[]
   sort?: ProductSort
