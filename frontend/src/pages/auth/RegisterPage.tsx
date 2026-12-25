@@ -2,21 +2,21 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { FormField } from '../../components/FormField'
+import { PasswordRules } from '../../components/PasswordRules'
 import { useAuth } from '../../hooks/useAuth'
+import { useForm } from '../../hooks/useForm'
 import { useNextPath } from '../../hooks/useNextPath'
 import { useToast } from '../../hooks/useToast'
 import { errorMessage } from '../../lib/problem'
 import { AuthCard } from './AuthCard'
-import { emailError, newPasswordError } from './authRules'
-import { PasswordRules } from './PasswordRules'
-import { useAuthForm } from './useAuthForm'
+import { emailError, newPasswordError } from '../../lib/authRules'
 
 export function RegisterPage() {
   const { user, register } = useAuth()
   const next = useNextPath()
   const navigate = useNavigate()
   const showToast = useToast()
-  const { form, field, values, failure, busy } = useAuthForm({
+  const { form, field, values, failure, busy } = useForm({
     initial: { fullName: '', email: '', password: '', confirmPassword: '' },
     validate: ({ fullName, email, password, confirmPassword }) => ({
       fullName: fullName.trim() === '' ? 'Enter your full name.' : undefined,

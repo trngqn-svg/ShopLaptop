@@ -3,19 +3,19 @@ import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { FormField } from '../../components/FormField'
 import { useAuth } from '../../hooks/useAuth'
+import { useForm } from '../../hooks/useForm'
 import { useNextPath } from '../../hooks/useNextPath'
 import { useToast } from '../../hooks/useToast'
 import { errorMessage } from '../../lib/problem'
 import { AuthCard } from './AuthCard'
-import { emailError } from './authRules'
-import { useAuthForm } from './useAuthForm'
+import { emailError } from '../../lib/authRules'
 
 export function LoginPage() {
   const { user, login } = useAuth()
   const next = useNextPath()
   const navigate = useNavigate()
   const showToast = useToast()
-  const { form, field, failure, busy } = useAuthForm({
+  const { form, field, failure, busy } = useForm({
     initial: { email: '', password: '' },
     validate: ({ email, password }) => ({
       email: emailError(email),

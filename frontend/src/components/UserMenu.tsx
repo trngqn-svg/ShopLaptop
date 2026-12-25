@@ -1,4 +1,4 @@
-import { ChevronDown, Heart, LogOut, Package } from 'lucide-react'
+import { ChevronDown, CircleUserRound, Heart, LogOut, Package } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router'
 import type { UserDto } from '../types/auth'
@@ -10,6 +10,7 @@ interface Props {
 }
 
 const LINKS = [
+  { to: '/profile', label: 'My profile', icon: CircleUserRound },
   { to: '/orders', label: 'My orders', icon: Package },
   { to: '/favorites', label: 'Favorites', icon: Heart },
 ]
@@ -51,9 +52,9 @@ export function UserMenu({ user, onLogout }: Props) {
         aria-expanded={open}
         aria-controls="user-menu"
         onClick={() => setOpen(!open)}
-        className="-my-1 inline-flex cursor-pointer items-center gap-2 rounded-full p-1 text-sm font-medium transition-colors duration-150 hover:bg-canvas aria-expanded:bg-canvas lg:pr-3"
+        className="-my-1 flex cursor-pointer items-center gap-2 rounded-full p-1 text-sm font-medium transition-colors duration-150 hover:bg-canvas aria-expanded:bg-canvas lg:pr-3"
       >
-        <Avatar name={user.fullName} />
+        <Avatar name={user.fullName} src={user.avatar} />
         <span className="sr-only">Account menu, </span>
         <span className="max-w-32 truncate max-lg:sr-only">{user.fullName}</span>
         <ChevronDown aria-hidden="true" className={`size-4 text-ink-muted transition-transform duration-150 motion-reduce:transition-none max-lg:hidden ${open ? 'rotate-180' : ''}`} />

@@ -8,6 +8,8 @@ export interface AuthState {
   login: (body: LoginRequest) => Promise<void>
   register: (body: RegisterRequest) => Promise<void>
   logout: () => Promise<void>
+  // After the profile page saved a change.
+  updateUser: (user: UserDto) => void
 }
 
 export const AuthContext = createContext<AuthState | null>(null)
