@@ -1,4 +1,4 @@
-import { Laptop, LogOut, Package, Settings, ShoppingCart, User } from 'lucide-react'
+import { Heart, Laptop, LogOut, Package, Settings, ShoppingCart, User } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
@@ -10,8 +10,8 @@ const itemClass =
   'relative inline-flex cursor-pointer items-center gap-2 py-2 sm:-my-4 sm:py-6 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 sm:after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-primary after:transition-transform after:duration-200 motion-reduce:after:transition-none'
 const idleClass = 'text-ink-muted after:scale-x-0 hover:text-primary hover:after:scale-x-100'
 const navClass = ({ isActive }: { isActive: boolean }) => `${itemClass} ${isActive ? 'text-primary' : idleClass}`
-// Phones show icons only; the label stays readable for screen readers.
-const labelClass = 'max-sm:sr-only'
+// Phones and tablets show icons only; the label stays readable for screen readers.
+const labelClass = 'max-lg:sr-only'
 
 export function Header() {
   const { user, status, logout } = useAuth()
@@ -44,6 +44,10 @@ export function Header() {
           {status === 'ready' &&
             (user ? (
               <>
+                <NavLink to="/favorites" className={navClass}>
+                  <Heart aria-hidden="true" className="size-5" />
+                  <span className={labelClass}>Favorites</span>
+                </NavLink>
                 <NavLink to="/orders" className={navClass}>
                   <Package aria-hidden="true" className="size-5" />
                   <span className={labelClass}>My orders</span>
@@ -54,7 +58,7 @@ export function Header() {
                     <span className={labelClass}>Admin</span>
                   </NavLink>
                 )}
-                <span className="hidden text-sm text-ink-muted lg:inline">Hi, {user.fullName}</span>
+                <span className="hidden text-sm text-ink-muted xl:inline">Hi, {user.fullName}</span>
                 <button type="button" onClick={logout} className={`${itemClass} ${idleClass}`}>
                   <LogOut aria-hidden="true" className="size-5" />
                   <span className={labelClass}>Log out</span>

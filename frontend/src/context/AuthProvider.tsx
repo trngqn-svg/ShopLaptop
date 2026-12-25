@@ -33,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Never show one user's data to the next.
       queryClient.removeQueries({ queryKey: ['orders'] })
       queryClient.removeQueries({ queryKey: ['reviews'] })
+      queryClient.removeQueries({ queryKey: ['favorites'] })
     },
   }
 
