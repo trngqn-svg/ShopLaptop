@@ -1,10 +1,10 @@
-using System.Text.RegularExpressions;
+using ShopLaptop.Core.Common;
 using ShopLaptop.Core.Exceptions;
 
 namespace ShopLaptop.Core.Orders;
 
 // Rules from docs/api/orders.md#shared-behaviour. Product existence and stock are checked by the service.
-public static partial class OrderRules
+public static class OrderRules
 {
     public const int MaxLines = 20;
     public const int MaxQuantity = 99;
@@ -30,8 +30,8 @@ public static partial class OrderRules
         if (name.Length is 0 or > 200) errors["shippingName"] = ["Shipping name must be 1-200 characters."];
         var address = r.ShippingAddress?.Trim() ?? "";
         if (address.Length is 0 or > 500) errors["shippingAddress"] = ["Shipping address must be 1-500 characters."];
-        var phone = PhoneSeparators().Replace(r.ShippingPhone?.Trim() ?? "", "");
-        if (!Phone().IsMatch(phone)) errors["shippingPhone"] = ["Phone must be an optional + and 9-15 digits."];
+        var phone = PhoneNumber.Normalize(r.ShippingPhone);
+        if (phone is null) errors["shippingPhone"] = [PhoneNumber.Rule];
 
         var items = r.Items ?? [];
         var lines = new List<Line>();
@@ -49,7 +49,7 @@ public static partial class OrderRules
         if (items.Where(l => l?.ProductId is not null).GroupBy(l => l!.ProductId).Any(g => g.Count() > 1))
             errors["items"] = ["Each product may appear in one line only."];
 
-        return errors.Count > 0 ? null : new Clean(name, phone, address, lines);
+        return errors.Count > 0 ? null : new Clean(name, phone!, address, lines);
     }
 
     /// <exception cref="ValidationException">errors.status when missing or not one of the five names</exception>
@@ -59,10 +59,4 @@ public static partial class OrderRules
             {
                 ["status"] = [$"status must be one of: {string.Join(", ", Enum.GetNames<OrderStatus>())}."],
             });
-
-    [GeneratedRegex(@"[\s.\-]")]
-    private static partial Regex PhoneSeparators();
-
-    [GeneratedRegex(@"^\+?[0-9]{9,15}$")]
-    private static partial Regex Phone();
 }

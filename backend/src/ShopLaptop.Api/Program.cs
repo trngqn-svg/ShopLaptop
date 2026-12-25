@@ -38,7 +38,9 @@ builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection("Jwt"))
     .Validate(o => o.Key.Length >= 32 && o.Issuer != "" && o.Audience != "", "Jwt:Key (>= 32 chars), Jwt:Issuer and Jwt:Audience are required.")
     .ValidateOnStart();
+builder.Services.AddScoped<SessionIssuer>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 // Validates the access tokens AuthService issues. Claims keep their JWT names ("sub", "role").
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();

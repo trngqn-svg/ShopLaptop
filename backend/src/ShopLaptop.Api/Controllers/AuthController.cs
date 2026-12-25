@@ -41,9 +41,12 @@ public class AuthController(IAuthService auth) : ControllerBase
 
     private ActionResult<AuthResponse> Issue(AuthResult result)
     {
-        Response.Cookies.Append(CookieName, result.RefreshToken, CookieOptions(result.RefreshTokenExpiresAt));
+        SetCookie(Response, result);
         return Ok(result.Response);
     }
+
+    internal static void SetCookie(HttpResponse response, AuthResult result)
+        => response.Cookies.Append(CookieName, result.RefreshToken, CookieOptions(result.RefreshTokenExpiresAt));
 
     private void ClearCookie() => Response.Cookies.Delete(CookieName, CookieOptions(null));
 

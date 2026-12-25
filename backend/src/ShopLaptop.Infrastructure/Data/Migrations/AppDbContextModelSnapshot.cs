@@ -193,6 +193,20 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("ShopLaptop.Core.Auth.UserAvatar", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserAvatars");
+                });
+
             modelBuilder.Entity("ShopLaptop.Core.Catalog.Brand", b =>
                 {
                     b.Property<int>("Id")
@@ -695,6 +709,15 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                     b.HasOne("ShopLaptop.Infrastructure.Identity.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShopLaptop.Core.Auth.UserAvatar", b =>
+                {
+                    b.HasOne("ShopLaptop.Infrastructure.Identity.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("ShopLaptop.Core.Auth.UserAvatar", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
