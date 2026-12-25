@@ -1,8 +1,9 @@
-import { Heart, Laptop, LogOut, Package, Settings, ShoppingCart, User } from 'lucide-react'
+import { Laptop, Settings, ShoppingCart, User } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
 import { HeaderSearch } from './HeaderSearch'
+import { UserMenu } from './UserMenu'
 
 // The underline is an ::after bar that grows from the left on hover and stays on the current page.
 // From sm up, items cancel the header's py-4 so they fill its height and the bar sits on its bottom edge.
@@ -44,25 +45,13 @@ export function Header() {
           {status === 'ready' &&
             (user ? (
               <>
-                <NavLink to="/favorites" className={navClass}>
-                  <Heart aria-hidden="true" className="size-5" />
-                  <span className={labelClass}>Favorites</span>
-                </NavLink>
-                <NavLink to="/orders" className={navClass}>
-                  <Package aria-hidden="true" className="size-5" />
-                  <span className={labelClass}>My orders</span>
-                </NavLink>
                 {user.roles.includes('Admin') && (
                   <NavLink to="/admin" className={navClass}>
                     <Settings aria-hidden="true" className="size-5" />
                     <span className={labelClass}>Admin</span>
                   </NavLink>
                 )}
-                <span className="hidden text-sm text-ink-muted xl:inline">Hi, {user.fullName}</span>
-                <button type="button" onClick={logout} className={`${itemClass} ${idleClass}`}>
-                  <LogOut aria-hidden="true" className="size-5" />
-                  <span className={labelClass}>Log out</span>
-                </button>
+                <UserMenu user={user} onLogout={logout} />
               </>
             ) : (
               <NavLink to="/login" className={navClass}>
