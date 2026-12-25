@@ -19,7 +19,7 @@ In scope:
 - Checkout: shipping info, payment is **cash on delivery** only
 - Order history for customers
 - Sale prices: an Admin turns a product's sale on or off, with an optional start and end time
-- Reviews (planned): 1–5 stars and a comment, only from users with a `Delivered` order containing that product. One per user and product, editable and deletable by its author, labelled "Verified purchase" and "Edited". Admins can hide a review with a reason and restore it, but never edit its content; authors can ask for a recheck
+- Reviews: 1–5 stars and a comment, only from users with a `Delivered` order containing that product. One per user and product, editable and deletable by its author, labelled "Verified purchase" and "Edited". Admins can hide a review with a reason and restore it, but never edit its content; authors can ask for a recheck
 - Favourites (planned): a logged-in user's saved products
 - Admin: CRUD for products, brands, categories; update stock; update order status
 - Auth: register, login, logout, refresh token

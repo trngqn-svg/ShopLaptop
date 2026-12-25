@@ -11,11 +11,13 @@ using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Exceptions;
 using ShopLaptop.Core.Orders;
+using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Auth;
 using ShopLaptop.Infrastructure.Catalog;
 using ShopLaptop.Infrastructure.Data;
 using ShopLaptop.Infrastructure.Identity;
 using ShopLaptop.Infrastructure.Orders;
+using ShopLaptop.Infrastructure.Reviews;
 
 DotEnv.Load();
 
@@ -58,6 +60,7 @@ builder.Services.AddScoped<INamedEntityService<CategoryDto>>(sp => new NamedEnti
 
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
@@ -67,6 +70,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     if (error is ValidationException v) ctx.ProblemDetails.Extensions["errors"] = v.Errors;
     if (error is InsufficientStockException stock) ctx.ProblemDetails.Extensions["productIds"] = stock.ProductIds;
     if (error is PricesChangedException prices) ctx.ProblemDetails.Extensions["total"] = prices.Total;
+    if (error is ReviewNotAllowedException review) ctx.ProblemDetails.Extensions["reasonCode"] = review.ReasonCode.ToString();
 });
 
 // Validation error keys use the JSON (camelCase) names: errors.email, not errors.Email.
@@ -81,7 +85,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     {
         NotFoundException => StatusCodes.Status404NotFound,
         UnauthorizedException => StatusCodes.Status401Unauthorized,
-        ConflictException or InsufficientStockException or PricesChangedException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
+        ConflictException or InsufficientStockException or PricesChangedException or ReviewNotAllowedException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
         ValidationException => StatusCodes.Status400BadRequest,
         _ => StatusCodes.Status500InternalServerError,
     },

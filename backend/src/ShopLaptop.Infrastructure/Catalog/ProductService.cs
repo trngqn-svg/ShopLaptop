@@ -4,6 +4,7 @@ using Npgsql;
 using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Common;
 using ShopLaptop.Core.Exceptions;
+using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Data;
 
 namespace ShopLaptop.Infrastructure.Catalog;
@@ -13,7 +14,9 @@ public sealed class ProductService(AppDbContext db) : IProductService
 {
     private static readonly Expression<Func<PricedProduct, ProductSummaryDto>> ToSummary = x => new ProductSummaryDto(
         x.Product.Id, x.Product.Sku, x.Product.Name, x.Product.Slug, x.Product.Price, x.FinalPrice,
-        x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null, x.Product.Stock,
+        x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null,
+        ReviewRules.RoundAverage(x.Product.Reviews.Where(r => !r.IsHidden && r.DeletedAt == null).Average(r => (decimal?)r.Rating)),
+        x.Product.Reviews.Count(r => !r.IsHidden && r.DeletedAt == null), x.Product.Stock,
         new BrandDto(x.Product.Brand.Id, x.Product.Brand.Name, x.Product.Brand.Slug),
         new CategoryDto(x.Product.Category.Id, x.Product.Category.Name, x.Product.Category.Slug),
         x.Product.Cpu, x.Product.Gpu, x.Product.RamGb, x.Product.StorageGb, x.Product.ScreenInches,
@@ -22,7 +25,9 @@ public sealed class ProductService(AppDbContext db) : IProductService
     // Only an Admin gets the sale settings, so an upcoming sale is not revealed.
     private static Expression<Func<PricedProduct, ProductDto>> ToDetail(bool asAdmin) => x => new ProductDto(
         x.Product.Id, x.Product.Sku, x.Product.Name, x.Product.Slug, x.Product.Price, x.FinalPrice,
-        x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null, x.Product.Stock,
+        x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null,
+        ReviewRules.RoundAverage(x.Product.Reviews.Where(r => !r.IsHidden && r.DeletedAt == null).Average(r => (decimal?)r.Rating)),
+        x.Product.Reviews.Count(r => !r.IsHidden && r.DeletedAt == null), x.Product.Stock,
         new BrandDto(x.Product.Brand.Id, x.Product.Brand.Name, x.Product.Brand.Slug),
         new CategoryDto(x.Product.Category.Id, x.Product.Category.Name, x.Product.Category.Slug),
         x.Product.Cpu, x.Product.Gpu, x.Product.RamGb, x.Product.StorageGb, x.Product.ScreenInches,

@@ -1,3 +1,5 @@
+using ShopLaptop.Core.Reviews;
+
 namespace ShopLaptop.Core.Exceptions;
 
 // Services throw these; the API's global handler maps them to ProblemDetails (404 / 409 / 400 / 401).
@@ -26,4 +28,11 @@ public sealed class PricesChangedException(decimal total) : DomainException("Pri
 public sealed class InsufficientStockException(IReadOnlyList<int> productIds) : DomainException("Not enough stock.")
 {
     public IReadOnlyList<int> ProductIds { get; } = productIds;
+}
+
+// 409 with the ReviewBlock in a reasonCode extension (docs/api/reviews.md).
+public sealed class ReviewNotAllowedException(ReviewBlock reasonCode)
+    : DomainException("Only customers who received this product can review it.")
+{
+    public ReviewBlock ReasonCode { get; } = reasonCode;
 }
