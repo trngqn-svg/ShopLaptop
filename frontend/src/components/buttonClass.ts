@@ -1,10 +1,11 @@
 // Button look, shared by <Button> and by links that must look like buttons.
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger' | 'dangerGhost'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'success' | 'danger' | 'dangerGhost'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   // Inset rings, not borders: a border would make these taller than the other buttons.
   secondary: 'inset-ring inset-ring-border bg-surface text-ink hover:bg-canvas',
+  outline: 'inset-ring inset-ring-primary bg-surface text-primary hover:bg-primary-soft',
   ghost: 'text-primary hover:bg-primary-soft',
   success: 'bg-success-soft text-success inset-ring inset-ring-success/30 hover:inset-ring-success',
   danger: 'bg-danger text-white hover:opacity-90',

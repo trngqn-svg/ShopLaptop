@@ -1,6 +1,5 @@
+import { SkeletonBar as Bar } from '../../components/SkeletonBar'
 import { cartQuantityCell, cartRow, cartTotalCell } from './cartLayout'
-
-const Bar = ({ className }: { className: string }) => <div className={`rounded-control bg-border ${className}`} />
 
 // Same grid and row count as the real page, so nothing jumps when the products arrive.
 export function CartSkeleton({ rows }: { rows: number }) {

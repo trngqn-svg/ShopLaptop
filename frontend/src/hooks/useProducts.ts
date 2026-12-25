@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getProductBySlug, getProducts } from '../api/products'
+import { getProduct, getProductBySlug, getProducts } from '../api/products'
 import type { ProductQuery } from '../types/catalog'
 
 export function useProducts(query: ProductQuery) {
@@ -8,6 +8,11 @@ export function useProducts(query: ProductQuery) {
     queryFn: ({ signal }) => getProducts(query, signal),
     placeholderData: keepPreviousData, // keep the old page on screen while the next one loads
   })
+}
+
+// For places that only know the id, such as an order. A product that is no longer sold answers 404.
+export function useProductById(id: number) {
+  return useQuery({ queryKey: ['product', 'id', id], queryFn: ({ signal }) => getProduct(id, signal), staleTime: 5 * 60_000 })
 }
 
 export function useProduct(slug: string) {
