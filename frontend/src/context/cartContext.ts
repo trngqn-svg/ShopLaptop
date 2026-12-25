@@ -20,8 +20,8 @@ export interface CartState {
   lines: CartLine[]
   itemCount: number
   subtotal: number
-  // Returns false when the cart already has MAX_LINES other products.
-  add: (product: ProductSummaryDto, quantity: number) => boolean
+  // Returns why nothing was added, or null when it was.
+  add: (product: ProductSummaryDto, quantity: number) => string | null
   // Copies fresh prices, stock and names into the lines that hold these products.
   sync: (products: ProductSummaryDto[]) => void
   setQuantity: (productId: number, quantity: number) => void

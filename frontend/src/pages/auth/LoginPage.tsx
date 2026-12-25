@@ -23,7 +23,7 @@ export function LoginPage() {
     }),
     send: async (values) => {
       await login(values)
-      showToast('You’re logged in.')
+      showToast({ title: 'You’re logged in.' })
       navigate(next, { replace: true })
     },
   })
