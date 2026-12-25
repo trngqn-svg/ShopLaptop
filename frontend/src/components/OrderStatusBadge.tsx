@@ -1,10 +1,10 @@
 import type { OrderStatus } from '../types/orders'
 
 const styles: Record<OrderStatus, string> = {
-  Pending: 'bg-primary-soft text-primary',
+  Pending: 'bg-warning-soft text-warning',
   Confirmed: 'bg-primary-soft text-primary',
-  Shipping: 'bg-primary-soft text-primary',
-  Delivered: 'bg-canvas text-success',
+  Shipping: 'bg-transit-soft text-transit',
+  Delivered: 'bg-success-soft text-success',
   Cancelled: 'bg-danger-soft text-danger',
 }
 

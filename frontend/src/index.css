@@ -17,6 +17,9 @@
   --color-success: #067647;
   --color-success-soft: #e6f5ed;
   --color-warning: #b54708;
+  --color-warning-soft: #fef3e2;
+  --color-transit: #6d28d9;
+  --color-transit-soft: #f1ebfe;
   --color-star: #e08a00;
 
   --radius-control: 0.5rem;

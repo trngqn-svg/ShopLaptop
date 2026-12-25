@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client'
 import { createOrder } from '../../api/orders'
 import { useCart } from '../../hooks/useCart'
 import { fieldErrors } from '../../lib/problem'
+import { JUST_PLACED } from '../orders/orderNavigation'
 
 export interface ShippingInfo {
   shippingName: string
@@ -24,7 +25,8 @@ export function useCheckout() {
       clear()
       queryClient.invalidateQueries({ queryKey: ['orders'] })
       queryClient.invalidateQueries({ queryKey: ['products'] }) // stock changed
-      navigate(`/orders/${order.id}?placed=1`, { replace: true })
+      queryClient.setQueryData(['orders', order.id], order)
+      navigate(`/orders/${order.id}`, { replace: true, state: JUST_PLACED })
     },
     onError: (e) => {
       if (e instanceof ApiError && e.problem.total !== undefined) queryClient.invalidateQueries({ queryKey: ['product'] }) // reload cart prices
