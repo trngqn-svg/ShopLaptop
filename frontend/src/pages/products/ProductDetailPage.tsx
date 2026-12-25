@@ -1,13 +1,14 @@
 import { Link, useParams } from 'react-router'
+import { AddToCart } from '../../components/AddToCart'
 import { buttonClass } from '../../components/buttonClass'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
 import { LoadingState } from '../../components/LoadingState'
 import { PriceTag } from '../../components/PriceTag'
+import { SaleBadge } from '../../components/SaleBadge'
 import { StockBadge } from '../../components/StockBadge'
 import { useProduct } from '../../hooks/useProducts'
 import { ApiError } from '../../api/client'
-import { AddToCart } from './AddToCart'
 import { ProductGallery } from './ProductGallery'
 import { SpecTable } from './SpecTable'
 
@@ -40,7 +41,8 @@ export function ProductDetailPage() {
           <p className="text-sm font-medium uppercase tracking-wide text-ink-muted">{p.brand.name}</p>
           <h1 className="text-3xl font-bold leading-tight">{p.name}</h1>
           <div className="flex items-center gap-4">
-            <PriceTag value={p.price} size="lg" />
+            <PriceTag value={p.finalPrice} regular={p.price} size="lg" />
+            <SaleBadge percent={p.discountPercent} />
             <StockBadge stock={p.stock} />
           </div>
           <AddToCart product={p} />

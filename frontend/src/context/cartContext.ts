@@ -7,7 +7,7 @@ export interface CartLine {
   productId: number
   slug: string
   name: string
-  price: number
+  price: number // the final price when last read
   thumbnailUrl: string | null
   stock: number
   quantity: number
@@ -22,6 +22,8 @@ export interface CartState {
   subtotal: number
   // Returns false when the cart already has MAX_LINES other products.
   add: (product: ProductSummaryDto, quantity: number) => boolean
+  // Copies fresh prices, stock and names into the lines that hold these products.
+  sync: (products: ProductSummaryDto[]) => void
   setQuantity: (productId: number, quantity: number) => void
   remove: (productId: number) => void
   clear: () => void

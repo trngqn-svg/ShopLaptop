@@ -16,7 +16,9 @@ export interface ProductSummaryDto {
   sku: string
   name: string
   slug: string
-  price: number
+  price: number // regular price
+  finalPrice: number // what a buyer pays now
+  discountPercent: number | null // null when no sale is active
   stock: number
   brand: BrandDto
   category: CategoryDto
@@ -29,9 +31,18 @@ export interface ProductSummaryDto {
   isActive: boolean
 }
 
+// Dates are ISO strings in UTC; null means no limit on that side. Also the body of updateProductSale.
+export interface ProductSaleDto {
+  isEnabled: boolean
+  salePrice: number | null
+  startsAt: string | null
+  endsAt: string | null
+}
+
 export interface ProductDto extends ProductSummaryDto {
   description: string | null
   imageUrls: string[]
+  sale: ProductSaleDto | null // Admin only
   createdAt: string
   updatedAt: string
 }
@@ -47,6 +58,7 @@ export interface ProductQuery {
   categoryId?: number[]
   minPrice?: number
   maxPrice?: number
+  onSale?: boolean
   cpu?: string
   gpu?: string[]
   ramGb?: number[]

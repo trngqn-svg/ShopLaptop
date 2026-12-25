@@ -1,4 +1,4 @@
-import type { ProductDto, ProductQuery, ProductRequest, ProductSummaryDto } from '../types/catalog'
+import type { ProductDto, ProductQuery, ProductRequest, ProductSaleDto, ProductSummaryDto } from '../types/catalog'
 import type { PagedResult } from '../types/common'
 import { api, toQueryString } from './client'
 
@@ -19,5 +19,8 @@ export const updateProduct = (id: number, body: ProductRequest) =>
 
 export const updateProductStock = (id: number, stock: number) =>
   api<ProductDto>(`/api/products/${id}/stock`, { method: 'PUT', body: { stock } })
+
+export const updateProductSale = (id: number, body: ProductSaleDto) =>
+  api<ProductDto>(`/api/products/${id}/sale`, { method: 'PUT', body })
 
 export const deleteProduct = (id: number) => api<void>(`/api/products/${id}`, { method: 'DELETE' })

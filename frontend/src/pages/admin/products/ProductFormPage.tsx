@@ -5,6 +5,7 @@ import { ErrorState } from '../../../components/ErrorState'
 import { LoadingState } from '../../../components/LoadingState'
 import { errorMessage, fieldErrors } from '../../../lib/problem'
 import { ProductForm } from './ProductForm'
+import { SaleForm } from './SaleForm'
 import { toFormValues, toRequest, type ProductFormValues } from './productFormValues'
 
 // /admin/products/new and /admin/products/:id
@@ -36,6 +37,7 @@ export function ProductFormPage() {
       <h1 className="text-2xl font-bold">{isNew ? 'New product' : `Edit ${product.data?.name}`}</h1>
       {save.error && Object.keys(errors).length === 0 && <ErrorState title={errorMessage(save.error)} />}
       <ProductForm initial={toFormValues(product.data)} isNew={isNew} errors={errors} busy={save.isPending} onSubmit={save.mutate} />
+      {product.data?.sale && <SaleForm productId={productId} sale={product.data.sale} />}
     </section>
   )
 }

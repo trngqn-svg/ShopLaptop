@@ -2,11 +2,11 @@ import { Link } from 'react-router'
 import { buttonClass } from '../../components/buttonClass'
 import { EmptyState } from '../../components/EmptyState'
 import { PriceTag } from '../../components/PriceTag'
-import { useCart } from '../../hooks/useCart'
+import { useFreshCart } from '../../hooks/useFreshCart'
 import { CartLineItem } from './CartLineItem'
 
 export function CartPage() {
-  const { lines, subtotal, setQuantity, remove } = useCart()
+  const { lines, subtotal, setQuantity, remove } = useFreshCart()
 
   if (lines.length === 0)
     return (
