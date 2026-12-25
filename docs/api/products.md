@@ -296,7 +296,7 @@ requestBody:
 
 | ID | Given | When | Then |
 |----|-------|------|------|
-| PRD-CREATE-01 | a brand, a category, an Admin token | POST the example body | 201, body matches the request, `slug` = `asus-rog-strix-g16-g614jv-n3135w`, `isActive` = `true`, `thumbnailUrl` = first image, `createdAt` = `updatedAt` ≈ now (UTC), and a GET on `Location` returns the same body |
+| PRD-CREATE-01 | a brand, a category, an Admin token | POST the example body | 201, body matches the request, `slug` = `asus-rog-strix-g16-g614jv-n3135w`, `isActive` = `true`, `thumbnailUrl` = first image, `createdAt` = `updatedAt` ≈ now (UTC), and a GET on `Location` with the same token returns the same body |
 | PRD-CREATE-02 | an Admin token | POST with `"  ROG  "` as name, `" "` as gpu, `""` as description, no `imageUrls`, no `isActive` | 201, `name` = `ROG`, `gpu` = `null`, `description` = `null`, `imageUrls` = `[]`, `thumbnailUrl` = `null`, `isActive` = `true` |
 | PRD-CREATE-03 | an Admin token | POST with `price: 0` | 400, `errors.price` present, no product created |
 | PRD-CREATE-04 | an Admin token | POST with `price: 10.999` | 400, `errors.price` present |

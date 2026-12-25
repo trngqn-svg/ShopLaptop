@@ -51,7 +51,7 @@ public class CreateProductTests(ApiFactory factory) : ProductTestBase(factory)
         var location = response.Headers.Location!;
         var path = location.IsAbsoluteUri ? location.AbsolutePath : location.OriginalString;
         Assert.Equal($"{Path}/{p.Id}", path);
-        AssertSameJson(json, await (await GetAsync(path)).Content.ReadAsStringAsync());
+        AssertSameJson(json, await (await GetAsync(path, "admin")).Content.ReadAsStringAsync());
     }
 
     [Fact]
