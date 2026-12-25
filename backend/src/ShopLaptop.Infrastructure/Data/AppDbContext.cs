@@ -39,6 +39,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(p => p.Slug).HasMaxLength(260);
             e.Property(p => p.Description).HasMaxLength(5000);
             e.Property(p => p.Price).HasPrecision(18, 2);
+            e.Property(p => p.SalePrice).HasPrecision(18, 2);
+            e.ToTable(t => t.HasCheckConstraint("CK_Products_SalePrice",
+                "NOT \"SaleEnabled\" OR (\"SalePrice\" IS NOT NULL AND \"SalePrice\" < \"Price\")"));
             e.Property(p => p.Cpu).HasMaxLength(100);
             e.Property(p => p.Gpu).HasMaxLength(100);
             e.Property(p => p.ScreenInches).HasPrecision(3, 1);

@@ -11,18 +11,25 @@ namespace ShopLaptop.Infrastructure.Catalog;
 // docs/api/products.md.
 public sealed class ProductService(AppDbContext db) : IProductService
 {
-    private static readonly Expression<Func<Product, ProductSummaryDto>> ToSummary = p => new ProductSummaryDto(
-        p.Id, p.Sku, p.Name, p.Slug, p.Price, p.Stock,
-        new BrandDto(p.Brand.Id, p.Brand.Name, p.Brand.Slug), new CategoryDto(p.Category.Id, p.Category.Name, p.Category.Slug),
-        p.Cpu, p.Gpu, p.RamGb, p.StorageGb, p.ScreenInches,
-        p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(), p.IsActive);
+    private static readonly Expression<Func<PricedProduct, ProductSummaryDto>> ToSummary = x => new ProductSummaryDto(
+        x.Product.Id, x.Product.Sku, x.Product.Name, x.Product.Slug, x.Product.Price, x.FinalPrice,
+        x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null, x.Product.Stock,
+        new BrandDto(x.Product.Brand.Id, x.Product.Brand.Name, x.Product.Brand.Slug),
+        new CategoryDto(x.Product.Category.Id, x.Product.Category.Name, x.Product.Category.Slug),
+        x.Product.Cpu, x.Product.Gpu, x.Product.RamGb, x.Product.StorageGb, x.Product.ScreenInches,
+        x.Product.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(), x.Product.IsActive);
 
-    private static readonly Expression<Func<Product, ProductDto>> ToDetail = p => new ProductDto(
-        p.Id, p.Sku, p.Name, p.Slug, p.Price, p.Stock,
-        new BrandDto(p.Brand.Id, p.Brand.Name, p.Brand.Slug), new CategoryDto(p.Category.Id, p.Category.Name, p.Category.Slug),
-        p.Cpu, p.Gpu, p.RamGb, p.StorageGb, p.ScreenInches,
-        p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(), p.IsActive,
-        p.Description, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).ToList(), p.CreatedAt, p.UpdatedAt);
+    // Only an Admin gets the sale settings, so an upcoming sale is not revealed.
+    private static Expression<Func<PricedProduct, ProductDto>> ToDetail(bool asAdmin) => x => new ProductDto(
+        x.Product.Id, x.Product.Sku, x.Product.Name, x.Product.Slug, x.Product.Price, x.FinalPrice,
+        x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null, x.Product.Stock,
+        new BrandDto(x.Product.Brand.Id, x.Product.Brand.Name, x.Product.Brand.Slug),
+        new CategoryDto(x.Product.Category.Id, x.Product.Category.Name, x.Product.Category.Slug),
+        x.Product.Cpu, x.Product.Gpu, x.Product.RamGb, x.Product.StorageGb, x.Product.ScreenInches,
+        x.Product.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(), x.Product.IsActive,
+        x.Product.Description, x.Product.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).ToList(),
+        asAdmin ? new ProductSaleDto(x.Product.SaleEnabled, x.Product.SalePrice, x.Product.SaleStartsAt, x.Product.SaleEndsAt) : null,
+        x.Product.CreatedAt, x.Product.UpdatedAt);
 
     public async Task<PagedResult<ProductSummaryDto>> ListAsync(ProductQuery q, CancellationToken ct)
     {
@@ -40,18 +47,21 @@ public sealed class ProductService(AppDbContext db) : IProductService
         if (q.CategoryId is { Length: > 0 } categories) query = query.Where(p => categories.Contains(p.CategoryId));
         if (q.RamGb is { Length: > 0 } rams) query = query.Where(p => rams.Contains(p.RamGb));
         if (q.StorageGb is { Length: > 0 } storages) query = query.Where(p => storages.Contains(p.StorageGb));
-        if (q.MinPrice is { } min) query = query.Where(p => p.Price >= min);
-        if (q.MaxPrice is { } max) query = query.Where(p => p.Price <= max);
 
-        var total = await query.CountAsync(ct);
-        IOrderedQueryable<Product> sorted = q.Sort switch
+        var priced = query.WithFinalPrice(DateTime.UtcNow);
+        if (q.OnSale) priced = priced.Where(x => x.OnSale);
+        if (q.MinPrice is { } min) priced = priced.Where(x => x.FinalPrice >= min);
+        if (q.MaxPrice is { } max) priced = priced.Where(x => x.FinalPrice <= max);
+
+        var total = await priced.CountAsync(ct);
+        IOrderedQueryable<PricedProduct> sorted = q.Sort switch
         {
-            "price_asc" => query.OrderBy(p => p.Price),
-            "price_desc" => query.OrderByDescending(p => p.Price),
-            "name_asc" => query.OrderBy(p => p.Name.ToLower()),
-            _ => query.OrderByDescending(p => p.CreatedAt),
+            "price_asc" => priced.OrderBy(x => x.FinalPrice),
+            "price_desc" => priced.OrderByDescending(x => x.FinalPrice),
+            "name_asc" => priced.OrderBy(x => x.Product.Name.ToLower()),
+            _ => priced.OrderByDescending(x => x.Product.CreatedAt),
         };
-        var items = await sorted.ThenBy(p => p.Id)
+        var items = await sorted.ThenBy(x => x.Product.Id)
             .Skip((q.Page - 1) * q.PageSize).Take(q.PageSize)
             .Select(ToSummary)
             .ToListAsync(ct);
@@ -59,14 +69,14 @@ public sealed class ProductService(AppDbContext db) : IProductService
     }
 
     public Task<ProductDto> GetAsync(int id, bool asAdmin, CancellationToken ct)
-        => FindAsync(db.Products.Where(p => p.Id == id && (asAdmin || p.IsActive)), ct);
+        => FindAsync(db.Products.Where(p => p.Id == id && (asAdmin || p.IsActive)), asAdmin, ct);
 
     public Task<ProductDto> GetBySlugAsync(string slug, bool asAdmin, CancellationToken ct)
-        => FindAsync(db.Products.Where(p => p.Slug == slug && (asAdmin || p.IsActive)), ct);
+        => FindAsync(db.Products.Where(p => p.Slug == slug && (asAdmin || p.IsActive)), asAdmin, ct);
 
     public async Task<ProductDto> CreateAsync(ProductRequest request, CancellationToken ct)
     {
-        var clean = await ValidateAsync(request, isCreate: true, exceptId: null, ct);
+        var clean = await ValidateAsync(request, existing: null, ct);
         var now = DateTime.UtcNow;
         var product = new Product { Stock = clean.Stock, CreatedAt = now };
         Apply(product, clean, now);
@@ -79,7 +89,7 @@ public sealed class ProductService(AppDbContext db) : IProductService
     public async Task<ProductDto> UpdateAsync(int id, ProductRequest request, CancellationToken ct)
     {
         var product = await db.Products.Include(p => p.Images).SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw NotFound();
-        var clean = await ValidateAsync(request, isCreate: false, exceptId: id, ct);
+        var clean = await ValidateAsync(request, existing: product, ct);
         db.ProductImages.RemoveRange(product.Images);
         Apply(product, clean, DateTime.UtcNow);
         await SaveAsync(ct);
@@ -92,6 +102,23 @@ public sealed class ProductService(AppDbContext db) : IProductService
         var product = await db.Products.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw NotFound();
         product.Stock = stock;
         product.UpdatedAt = DateTime.UtcNow;
+        return await SaveChangedAsync(id, ct);
+    }
+
+    public async Task<ProductDto> UpdateSaleAsync(int id, UpdateSaleRequest request, CancellationToken ct)
+    {
+        var product = await db.Products.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw NotFound();
+        var sale = ProductRules.ValidSale(request, product.Price);
+        product.SaleEnabled = sale.IsEnabled;
+        product.SalePrice = sale.SalePrice;
+        product.SaleStartsAt = sale.StartsAt;
+        product.SaleEndsAt = sale.EndsAt;
+        product.UpdatedAt = DateTime.UtcNow;
+        return await SaveChangedAsync(id, ct);
+    }
+
+    private async Task<ProductDto> SaveChangedAsync(int id, CancellationToken ct)
+    {
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { throw new ConflictException("Product was changed. Try again."); }
         return await GetAsync(id, asAdmin: true, ct);
@@ -105,13 +132,15 @@ public sealed class ProductService(AppDbContext db) : IProductService
         if (updated == 0) throw NotFound();
     }
 
-    private async Task<ProductDto> FindAsync(IQueryable<Product> query, CancellationToken ct)
-        => await query.AsNoTracking().Select(ToDetail).SingleOrDefaultAsync(ct) ?? throw NotFound();
+    private async Task<ProductDto> FindAsync(IQueryable<Product> query, bool asAdmin, CancellationToken ct)
+        => await query.AsNoTracking().WithFinalPrice(DateTime.UtcNow).Select(ToDetail(asAdmin)).SingleOrDefaultAsync(ct) ?? throw NotFound();
 
-    private async Task<ProductRules.Clean> ValidateAsync(ProductRequest request, bool isCreate, int? exceptId, CancellationToken ct)
+    private async Task<ProductRules.Clean> ValidateAsync(ProductRequest request, Product? existing, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
-        var clean = ProductRules.Normalize(request, isCreate, errors);
+        var clean = ProductRules.Normalize(request, isCreate: existing is null, errors);
+        if (existing is { SaleEnabled: true } && request.Price <= existing.SalePrice)
+            errors.TryAdd("price", ["Price must be above the sale price. Change or turn off the sale first."]);
         if (request.BrandId is { } brandId && !await db.Brands.AnyAsync(b => b.Id == brandId, ct))
             errors["brandId"] = ["Brand does not exist."];
         if (request.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId, ct))
@@ -119,6 +148,7 @@ public sealed class ProductService(AppDbContext db) : IProductService
         if (errors.Count > 0) throw new ValidationException(errors);
 
         var sku = clean!.Sku.ToLower();
+        var exceptId = existing?.Id;
         if (await db.Products.AnyAsync(p => p.Id != exceptId && (p.Sku.ToLower() == sku || p.Slug == clean.Slug), ct))
             throw Conflict();
         return clean;
