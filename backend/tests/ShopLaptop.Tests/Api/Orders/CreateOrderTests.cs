@@ -237,4 +237,73 @@ public class CreateOrderTests(ApiFactory factory) : OrderTestBase(factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(new JsonWebToken(adminToken).Subject, (await response.Content.ReadFromJsonAsync<Order>())!.UserId);
     }
+
+    [Fact]
+    public async Task ORD_CREATE_18_charges_the_active_sale_price()
+    {
+        var p1 = await CreateAsync(("price", 2000m));
+        await SetSaleAsync(p1.Id, 1700m);
+        var an = await RegisterCustomerAsync();
+
+        var order = await PlaceOrderAsync(an.Token, (p1.Id, 2));
+
+        Assert.Equal(1700m, order.Items.Single().UnitPrice);
+        Assert.Equal(3400m, order.Total);
+    }
+
+    [Fact]
+    public async Task ORD_CREATE_19_charges_the_regular_price_after_the_sale_ended()
+    {
+        var p1 = await CreateAsync(("price", 2000m));
+        await SetSaleAsync(p1.Id, 1700m, endsAt: DateTime.UtcNow.AddDays(-1));
+        var an = await RegisterCustomerAsync();
+
+        Assert.Equal(2000m, (await PlaceOrderAsync(an.Token, (p1.Id, 1))).Items.Single().UnitPrice);
+    }
+
+    [Fact]
+    public async Task ORD_CREATE_20_order_keeps_the_sale_price_after_the_sale_is_disabled()
+    {
+        var p1 = await CreateAsync(("price", 2000m));
+        await SetSaleAsync(p1.Id, 1700m);
+        var an = await RegisterCustomerAsync();
+        var placed = await PlaceOrderAsync(an.Token, (p1.Id, 1));
+
+        await SetSaleAsync(p1.Id, 1700m, isEnabled: false);
+
+        var order = await GetOrderAsync(placed.Id, an.Token);
+        Assert.Equal(1700m, order.Items.Single().UnitPrice);
+        Assert.Equal(1700m, order.Total);
+    }
+
+    [Fact]
+    public async Task ORD_CREATE_21_changed_price_returns_409_and_writes_nothing()
+    {
+        var p1 = await CreateAsync(("price", 2000m), ("stock", 5));
+        var an = await RegisterCustomerAsync();
+        var body = OrderBody((p1.Id, 1));
+        body["expectedTotal"] = 1700m;
+
+        var response = await PostOrderAsync(body, an.Token);
+
+        await AssertConflictAsync(response, "Prices have changed.");
+        Assert.Equal(2000m, (decimal)JsonNode.Parse(await response.Content.ReadAsStringAsync())!["total"]!);
+        Assert.Equal(0, await AllOrdersCountAsync());
+        Assert.Equal(5, await StockAsync(p1.Id));
+    }
+
+    [Fact]
+    public async Task ORD_CREATE_22_matching_expected_total_is_accepted()
+    {
+        var p1 = await CreateAsync(("price", 2000m));
+        await SetSaleAsync(p1.Id, 1700m);
+        var an = await RegisterCustomerAsync();
+        var body = OrderBody((p1.Id, 1));
+        body["expectedTotal"] = 1700m;
+
+        var response = await PostOrderAsync(body, an.Token);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(1700m, (await response.Content.ReadFromJsonAsync<Order>())!.Total);
+    }
 }

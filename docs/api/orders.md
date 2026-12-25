@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | `Approved` |
-| **Owner / last change** | Tran Trong Quan, 2026-12-22 |
-| **Domain rules used** | [domain-model.md](../domain-model.md#entities) `Order`, `OrderItem`; [business rules](../domain-model.md#business-rules) 1–5 |
+| **Owner / last change** | Tran Trong Quan, 2026-12-25 |
+| **Domain rules used** | [domain-model.md](../domain-model.md#entities) `Order`, `OrderItem`; [business rules](../domain-model.md#business-rules) 1–5, 7 |
 
 ## Summary
 
@@ -22,9 +22,11 @@ Orders placed at checkout. Payment is cash on delivery only, so an order is just
 
 ## Shared behaviour
 
-**Prices come from the server** ([rule 1](../domain-model.md#business-rules)). The client sends only `productId` and `quantity` per line. Any other field in a line (`unitPrice`, `price`, `total`...) is ignored. The server reads each product's current `price` and `name` and copies them into the order item as `unitPrice` and `productName` ([rule 3](../domain-model.md#business-rules)). Later product edits never change existing orders.
+**Prices come from the server** ([rule 1](../domain-model.md#business-rules)). The client sends only `productId` and `quantity` per line. Any other field in a line (`unitPrice`, `price`, `total`...) is ignored. The server reads each product's current `finalPrice` (the sale price while a sale is active, see [products.md](products.md#shared-behaviour)) and `name` and copies them into the order item as `unitPrice` and `productName` ([rule 3](../domain-model.md#business-rules)). Later product edits never change existing orders, and neither does a sale starting or ending.
 
-**Money**: `lineTotal = unitPrice × quantity`; `total = Σ lineTotal`. No shipping fee, tax or discount in the MVP.
+**Price check at checkout**: the client may send `expectedTotal`, the total the customer saw. If it differs from the total the server computes, the order fails with 409 "Prices have changed." and nothing is written, so nobody is charged an amount they did not see. It is only compared, never used as a price. Checks run in this order: validation (400), prices (409), stock (409).
+
+**Money**: `lineTotal = unitPrice × quantity`; `total = Σ lineTotal`. No shipping fee, tax or coupon.
 
 **Stock** ([rule 2](../domain-model.md#business-rules)): creating an order checks every line's stock and decrements it in one transaction. If any line is short, the whole order fails with 409 and no stock changes. Two orders racing for the last units never oversell: one wins, the other gets 409.
 
@@ -106,6 +108,7 @@ CreateOrderRequest:
     shippingName:    { type: string, minLength: 1, maxLength: 200 }
     shippingPhone:   { type: string }
     shippingAddress: { type: string, minLength: 1, maxLength: 500 }
+    expectedTotal:   { type: [number, "null"], format: decimal, description: "Optional. Total shown to the customer" }
     items:
       type: array
       minItems: 1
@@ -159,6 +162,7 @@ requestBody:
 | 400 | a field or line fails the rules above, or a product is unknown or inactive | ProblemDetails + `errors` (`shippingName`, `shippingPhone`, `shippingAddress`, `items`, `items[i].productId`, `items[i].quantity`) | |
 | 401 | no / invalid token | — | |
 | 409 | a line asks for more than the product's stock | ProblemDetails, `title` = "Not enough stock.", extension `productIds` = ids of every short product | |
+| 409 | `expectedTotal` is given and differs from the computed total | ProblemDetails, `title` = "Prices have changed.", extension `total` = the current total | |
 
 ```json
 // 201 example
@@ -194,6 +198,11 @@ requestBody:
 | ORD-CREATE-15 | P1, a Customer token | POST with `shippingPhone` = `"12345"`, then `"09abc12345"` | 400, `errors.shippingPhone` present both times |
 | ORD-CREATE-16 | P1 | POST a valid body with no token | 401, no order, stock unchanged |
 | ORD-CREATE-17 | P1, an Admin token | POST a valid body | 201, `userId` = the Admin's id |
+| ORD-CREATE-18 | P1 price 2000 with an active sale at 1700 | POST P1 × 2 | 201, `unitPrice` = 1700, `total` = 3400 |
+| ORD-CREATE-19 | P1 price 2000 with an enabled sale that ended yesterday | POST P1 × 1 | 201, `unitPrice` = 2000 |
+| ORD-CREATE-20 | an order for P1 at the sale price 1700 | Admin disables the sale, then GET the order | `unitPrice` and `total` still 1700 |
+| ORD-CREATE-21 | P1 price 2000, no active sale | POST P1 × 1 with `expectedTotal: 1700` | 409, `title` = "Prices have changed.", `total` = 2000; no order, stock unchanged |
+| ORD-CREATE-22 | P1 with an active sale at 1700 | POST P1 × 1 with `expectedTotal: 1700` | 201, `total` = 1700 |
 
 ---
 
@@ -343,3 +352,4 @@ None. The defaults below were confirmed by the owner on 2026-12-22 and are now d
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-22 | Initial contract, `Approved` | the `test(orders)` commit |
+| 2026-12-25 | Orders charge `finalPrice`; optional `expectedTotal` check | the `test(orders)` sale commit |
