@@ -15,7 +15,7 @@ We work **design-first**: the contract is written and reviewed before any code a
   ```
 - Errors are always [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `ProblemDetails`. Validation errors include `errors: { field: [messages] }`.
 - Status codes: `200` read/update, `201` + `Location` create, `204` delete/no body, `400` validation, `404` not found or not yours, `409` business-rule conflict (out of stock, bad status transition, duplicate).
-- Money is a JSON number with 2 decimals. Dates are ISO-8601 UTC (`2026-12-21T10:00:00Z`).
+- Money is a JSON number in VND, always a whole number of đồng ([ADR-006](../decisions.md#adr-006)). Dates are ISO-8601 UTC (`2026-12-21T10:00:00Z`).
 
 ## Workflow
 

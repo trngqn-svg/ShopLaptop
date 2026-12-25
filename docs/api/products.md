@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | `Approved` |
-| **Owner / last change** | Tran Trong Quan, 2026-12-24 |
-| **Domain rules used** | [domain-model.md](../domain-model.md#entities) `Product`, `ProductImage`; [business rules](../domain-model.md#business-rules) 6 |
+| **Owner / last change** | Tran Trong Quan, 2026-12-25 |
+| **Domain rules used** | [domain-model.md](../domain-model.md#entities) `Product`, `ProductImage`; [business rules](../domain-model.md#business-rules) 6, 7 |
 
 ## Summary
 
@@ -18,6 +18,7 @@ Laptops for sale. Anyone can browse, search, filter and open active products. Ad
 | `createProduct` | `POST /api/products` | Admin | Create a product |
 | `updateProduct` | `PUT /api/products/{id}` | Admin | Replace a product's details and images (not stock) |
 | `updateProductStock` | `PUT /api/products/{id}/stock` | Admin | Set the stock count |
+| `updateProductSale` | `PUT /api/products/{id}/sale` | Admin | Set the sale price, on/off switch and dates |
 | `deleteProduct` | `DELETE /api/products/{id}` | Admin | Hide a product (soft delete) |
 
 ## Shared behaviour
@@ -37,15 +38,22 @@ Example: name `ASUS ROG Strix G16`, sku `G614JV-N3135W` → `asus-rog-strix-g16-
 - Changing `name` or `sku` regenerates the slug.
 
 **Money and numbers**
-- `price`: > 0, at most 999,999,999.99, at most 2 decimal places.
+- `price`: VND, a whole number, > 0, at most 999,999,999. It is the regular price, never the sale price.
 - `screenInches`: 0.1–99.9, at most 1 decimal place.
 - `ramGb`, `storageGb`: integers > 0. `stock`: integer ≥ 0.
+
+**Sale** ([rule 7](../domain-model.md#business-rules))
+- The sale is active when `isEnabled` is true, `startsAt` is null or ≤ now, and `endsAt` is null or > now. "Now" is the server's UTC clock, read once per request.
+- `finalPrice` = the sale price while the sale is active, otherwise `price`. This is what an order charges.
+- `discountPercent` = `(price − finalPrice) / price × 100` rounded down to an integer while the sale is active, otherwise `null`.
+- `sale` (the settings) is returned only to an Admin. For everyone else it is `null`, so an upcoming sale is not revealed.
+- Sale settings change only through `updateProductSale`. A `sale` field sent to create or update is ignored. New products have no sale.
 
 **Images**: `imageUrls` holds 0–10 absolute `http`/`https` URLs, each ≤ 500 characters. Their order is the display order (`SortOrder` = index). The first one is the thumbnail. Uploading files is out of scope: images are hosted elsewhere.
 
 **Brand and category**: `brandId` and `categoryId` must name an existing brand and category. An unknown id is a validation error (400), not a 404.
 
-**Timestamps**: `createdAt` is set on create. `updatedAt` is set on create and on every successful write (update, stock, delete).
+**Timestamps**: `createdAt` is set on create. `updatedAt` is set on create and on every successful write (update, stock, sale, delete).
 
 **Auth for writes**: `Admin`. No token or an invalid token → 401. A `Customer` token → 403. These checks run before validation and before the 404 lookup.
 
@@ -56,13 +64,15 @@ Example: name `ASUS ROG Strix G16`, sku `G614JV-N3135W` → `asus-rog-strix-g16-
 ```yaml
 ProductSummaryDto:       # list item
   type: object
-  required: [id, sku, name, slug, price, stock, brand, category, cpu, gpu, ramGb, storageGb, screenInches, thumbnailUrl, isActive]
+  required: [id, sku, name, slug, price, finalPrice, discountPercent, stock, brand, category, cpu, gpu, ramGb, storageGb, screenInches, thumbnailUrl, isActive]
   properties:
     id:           { type: integer, example: 1 }
     sku:          { type: string, maxLength: 50, example: "G614JV-N3135W" }
     name:         { type: string, maxLength: 200, example: "ASUS ROG Strix G16" }
     slug:         { type: string, maxLength: 260, example: "asus-rog-strix-g16-g614jv-n3135w" }
-    price:        { type: number, format: decimal, example: 1499.00 }
+    price:        { type: number, format: decimal, example: 34990000, description: "Regular price" }
+    finalPrice:   { type: number, format: decimal, example: 29741500, description: "What a buyer pays now" }
+    discountPercent: { type: [integer, "null"], example: 15, description: "null when no sale is active" }
     stock:        { type: integer, example: 12 }
     brand:        { $ref: BrandDto }       # from brands.md
     category:     { $ref: CategoryDto }    # from categories.md
@@ -78,12 +88,22 @@ ProductDto:              # detail; everything in ProductSummaryDto plus:
   allOf:
     - $ref: ProductSummaryDto
     - type: object
-      required: [description, imageUrls, createdAt, updatedAt]
+      required: [description, imageUrls, sale, createdAt, updatedAt]
       properties:
         description: { type: [string, "null"], maxLength: 5000 }
         imageUrls:   { type: array, items: { type: string }, description: "In display order" }
+        sale:        { oneOf: [{ $ref: ProductSaleDto }, { type: "null" }], description: "Admin only; null for other callers" }
         createdAt:   { type: string, format: date-time }
         updatedAt:   { type: string, format: date-time }
+
+ProductSaleDto:          # also the body of updateProductSale
+  type: object
+  required: [isEnabled, salePrice, startsAt, endsAt]
+  properties:
+    isEnabled: { type: boolean, example: true }
+    salePrice: { type: [number, "null"], format: decimal, example: 29741500 }
+    startsAt:  { type: [string, "null"], format: date-time, example: "2026-12-25T00:00:00Z" }
+    endsAt:    { type: [string, "null"], format: date-time, example: "2027-01-01T00:00:00Z" }
 
 CreateProductRequest:
   type: object
@@ -92,7 +112,7 @@ CreateProductRequest:
     sku:          { type: string, minLength: 1, maxLength: 50 }
     name:         { type: string, minLength: 1, maxLength: 200 }
     description:  { type: [string, "null"], maxLength: 5000 }
-    price:        { type: number, format: decimal, exclusiveMinimum: 0, maximum: 999999999.99 }
+    price:        { type: number, format: decimal, exclusiveMinimum: 0, maximum: 999999999, multipleOf: 1 }
     stock:        { type: integer, minimum: 0 }
     brandId:      { type: integer }
     categoryId:   { type: integer }
@@ -135,8 +155,9 @@ parameters:
   - { name: q,               in: query, schema: { type: string, maxLength: 100 }, description: "Trimmed. Case-insensitive substring of name or sku. Blank = no filter" }
   - { name: brandId,         in: query, schema: { type: array, items: { type: integer } }, explode: true, description: "?brandId=1&brandId=2" }
   - { name: categoryId,      in: query, schema: { type: array, items: { type: integer } }, explode: true }
-  - { name: minPrice,        in: query, schema: { type: number, minimum: 0 }, description: "Inclusive" }
-  - { name: maxPrice,        in: query, schema: { type: number, minimum: 0 }, description: "Inclusive" }
+  - { name: minPrice,        in: query, schema: { type: number, minimum: 0 }, description: "Inclusive, compared with finalPrice" }
+  - { name: maxPrice,        in: query, schema: { type: number, minimum: 0 }, description: "Inclusive, compared with finalPrice" }
+  - { name: onSale,          in: query, schema: { type: boolean, default: false }, description: "true = only products whose sale is active now. false = no filter" }
   - { name: cpu,             in: query, schema: { type: string, maxLength: 100 }, description: "Case-insensitive substring of cpu, e.g. i7" }
   - { name: gpu,             in: query, schema: { type: array, items: { type: string, maxLength: 100 } }, explode: true, description: "?gpu=RTX 4060&gpu=RTX 4070. Each value is trimmed and matches as a case-insensitive substring of gpu. Blank values are ignored. Products with gpu = null never match" }
   - { name: ramGb,           in: query, schema: { type: array, items: { type: integer } }, explode: true }
@@ -145,7 +166,7 @@ parameters:
   - { name: includeInactive, in: query, schema: { type: boolean, default: false } }
 ```
 
-Sort: `newest` = `createdAt` descending; `price_asc` / `price_desc` = `price`; `name_asc` = `name` case-insensitive. Ties are always broken by `id` ascending.
+Sort: `newest` = `createdAt` descending; `price_asc` / `price_desc` = `finalPrice`; `name_asc` = `name` case-insensitive. Ties are always broken by `id` ascending.
 Unknown brand or category ids simply match nothing (not 400).
 
 **Responses**
@@ -184,6 +205,10 @@ Unknown brand or category ids simply match nothing (not 400).
 | PRD-LIST-21 | gpus `NVIDIA RTX 4060`, `NVIDIA RTX 4070` and `null` | GET `?gpu=rtx 4060` | 200, the RTX 4060 product only |
 | PRD-LIST-22 | gpus `NVIDIA RTX 4060`, `NVIDIA RTX 4070`, `NVIDIA RTX 4080` and `null` | GET `?gpu=RTX 4060&gpu=RTX 4070&gpu=` | 200, the RTX 4060 and RTX 4070 products (the blank value is ignored) |
 | PRD-LIST-23 | — | GET `?gpu=RTX 4060&gpu=<101 characters>` | 400, `errors.gpu` present |
+| PRD-LIST-24 | P1 price 2000 with an active sale at 900, P2 price 1000 | GET with no token | P1: `price` = 2000, `finalPrice` = 900, `discountPercent` = 55. P2: `finalPrice` = 1000, `discountPercent` = `null` |
+| PRD-LIST-25 | the same setup | GET `?maxPrice=950`, then `?minPrice=950` | P1 only; then P2 only |
+| PRD-LIST-26 | the same setup | GET `?sort=price_asc`, then `?sort=price_desc` | P1, P2; then P2, P1 |
+| PRD-LIST-27 | products with: an active sale, no sale, a disabled sale, a sale starting tomorrow, a sale that ended yesterday | GET `?onSale=true` | 200, only the active one, `totalCount` = 1 |
 
 ---
 
@@ -271,7 +296,7 @@ requestBody:
 
 | ID | Given | When | Then |
 |----|-------|------|------|
-| PRD-CREATE-01 | a brand, a category, an Admin token | POST the example body | 201, body matches the request, `slug` = `asus-rog-strix-g16-g614jv-n3135w`, `isActive` = `true`, `thumbnailUrl` = first image, `createdAt` = `updatedAt` ≈ now (UTC), and a GET on `Location` returns the same body |
+| PRD-CREATE-01 | a brand, a category, an Admin token | POST the example body | 201, body matches the request, `slug` = `asus-rog-strix-g16-g614jv-n3135w`, `isActive` = `true`, `thumbnailUrl` = first image, `createdAt` = `updatedAt` ≈ now (UTC), and a GET on `Location` with the same token returns the same body |
 | PRD-CREATE-02 | an Admin token | POST with `"  ROG  "` as name, `" "` as gpu, `""` as description, no `imageUrls`, no `isActive` | 201, `name` = `ROG`, `gpu` = `null`, `description` = `null`, `imageUrls` = `[]`, `thumbnailUrl` = `null`, `isActive` = `true` |
 | PRD-CREATE-03 | an Admin token | POST with `price: 0` | 400, `errors.price` present, no product created |
 | PRD-CREATE-04 | an Admin token | POST with `price: 10.999` | 400, `errors.price` present |
@@ -287,12 +312,14 @@ requestBody:
 | PRD-CREATE-14 | a product named `ROG` with sku `A-B` | POST name `ROG`, sku `A B` (same slug `rog-a-b`) | 409, `title` = "Product already exists." |
 | PRD-CREATE-15 | no token | POST a valid body | 401, no product created |
 | PRD-CREATE-16 | a Customer token | POST a valid body | 403, no product created |
+| PRD-CREATE-17 | an Admin token | POST with `price: 1000.5` | 400, `errors.price` present (whole VND only) |
+| PRD-CREATE-18 | an Admin token | POST a valid body | 201, `finalPrice` = `price`, `discountPercent` = `null`, `sale` = `{ isEnabled: false, salePrice: null, startsAt: null, endsAt: null }` |
 
 ---
 
 ## Operation: `updateProduct` (PUT /api/products/{id})
 
-Replaces every field except `stock`, and replaces the image list. Regenerates the slug.
+Replaces every field except `stock` and the sale settings, and replaces the image list. Regenerates the slug.
 
 **Security:** `Admin`
 
@@ -303,7 +330,7 @@ Replaces every field except `stock`, and replaces the image list. Regenerates th
 | Status | When | Body |
 |--------|------|------|
 | 200 | updated | `ProductDto` |
-| 400 | as for create | ProblemDetails + `errors.<field>` |
+| 400 | as for create, or `price` is not above the sale price while the sale is enabled (`errors.price`) | ProblemDetails + `errors.<field>` |
 | 401 | no / invalid token | — |
 | 403 | not Admin | — |
 | 404 | no product with that id (active or not) | ProblemDetails |
@@ -321,6 +348,9 @@ Replaces every field except `stock`, and replaces the image list. Regenerates th
 | PRD-UPDATE-06 | an Admin token | PUT a valid body on `/api/products/999` | 404 |
 | PRD-UPDATE-07 | a product, no token | PUT a valid body | 401 |
 | PRD-UPDATE-08 | a product, a Customer token | PUT a valid body | 403 |
+| PRD-UPDATE-09 | a product with an active sale, an Admin token | PUT a new name | 200, sale settings and `finalPrice` unchanged |
+| PRD-UPDATE-10 | price 2000, sale enabled at 900, an Admin token | PUT `price: 900` | 400, `errors.price` present, product unchanged |
+| PRD-UPDATE-11 | price 2000, sale disabled with `salePrice` 900, an Admin token | PUT `price: 800` | 200, `finalPrice` = 800 |
 
 ---
 
@@ -356,6 +386,52 @@ Sets `stock` to the given absolute value (the count the admin has on hand).
 | PRD-STOCK-04 | an Admin token | PUT `{ "stock": 5 }` on `/api/products/999` | 404 |
 | PRD-STOCK-05 | a product, no token | PUT `{ "stock": 5 }` | 401 |
 | PRD-STOCK-06 | a product, a Customer token | PUT `{ "stock": 5 }` | 403 |
+
+---
+
+## Operation: `updateProductSale` (PUT /api/products/{id}/sale)
+
+Replaces all four sale settings. To stop a sale by hand, send `isEnabled: false`; the other values may be kept for next time.
+
+**Security:** `Admin`
+
+**Request**: body is `ProductSaleDto`. An omitted `salePrice`, `startsAt` or `endsAt` means `null`.
+
+**Responses**
+
+| Status | When | Body |
+|--------|------|------|
+| 200 | updated | `ProductDto` |
+| 400 | a rule below is broken | ProblemDetails + `errors.isEnabled` / `salePrice` / `startsAt` / `endsAt` |
+| 401 | no / invalid token | — |
+| 403 | not Admin | — |
+| 404 | no product with that id (active or not) | ProblemDetails |
+| 409 | the product changed between read and write (`xmin`) | ProblemDetails, `title` = "Product was changed. Try again." |
+
+**Business rules**
+- `isEnabled` is required.
+- `salePrice`, when given, is a whole number > 0. With `isEnabled: true` it is required and must be below `price`.
+- `startsAt` and `endsAt` must carry an offset (`Z` or `+07:00`) and are stored and returned as UTC. When both are given, `startsAt` < `endsAt`; otherwise `errors.endsAt`.
+- Dates in the past are accepted. An enabled sale whose `endsAt` has passed is simply not active.
+- As for stock, the 409 case has no acceptance test because it cannot be triggered reliably.
+
+**Acceptance criteria**
+
+| ID | Given | When | Then |
+|----|-------|------|------|
+| PRD-SALE-01 | price 2000, an Admin token | PUT `{ isEnabled: true, salePrice: 1700 }` | 200, `price` = 2000, `finalPrice` = 1700, `discountPercent` = 15, dates `null`, `updatedAt` changed; a public GET shows the same prices |
+| PRD-SALE-02 | an active sale, an Admin token | PUT `isEnabled: false` with the same `salePrice` | 200, `finalPrice` = `price`, `discountPercent` = `null`, `sale.salePrice` kept |
+| PRD-SALE-03 | an Admin token | PUT an enabled sale from yesterday to tomorrow | 200, the sale is active |
+| PRD-SALE-04 | an Admin token | PUT an enabled sale with `startsAt` tomorrow | 200, `finalPrice` = `price`, `discountPercent` = `null` |
+| PRD-SALE-05 | an Admin token | PUT an enabled sale with `endsAt` yesterday | 200, `finalPrice` = `price`, `discountPercent` = `null` |
+| PRD-SALE-06 | an enabled sale that ends in 2 seconds | GET now, then again after it ends, with no write in between | `finalPrice` = the sale price, then `price` |
+| PRD-SALE-07 | a product with a sale | GET it by id and by slug with no token and with a Customer token, then as Admin | `sale` = `null` for the first two; the settings for the Admin |
+| PRD-SALE-08 | price 2000, an Admin token | PUT enabled with `salePrice` missing, `0`, `1000.5`, `2000` | 400, `errors.salePrice` present each time, sale unchanged |
+| PRD-SALE-09 | an Admin token | PUT with `endsAt` equal to `startsAt` | 400, `errors.endsAt` present |
+| PRD-SALE-10 | an Admin token | PUT `startsAt: "2026-12-25T07:00:00+07:00"`, then `"2026-12-25T07:00:00"` | 200 and returned as `2026-12-25T00:00:00Z`; then 400, `errors.startsAt` present |
+| PRD-SALE-11 | an Admin token | PUT `{ "salePrice": 1700 }` | 400, `errors.isEnabled` present |
+| PRD-SALE-12 | an Admin token | PUT a valid body on `/api/products/999/sale` | 404 |
+| PRD-SALE-13 | a product | PUT a valid body with no token, then with a Customer token | 401, then 403; sale unchanged |
 
 ---
 
@@ -401,3 +477,4 @@ None. The defaults below were confirmed by the owner on 2026-12-22 and are now d
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-22 | Initial contract, `Approved` | the `test(products)` commit |
+| 2026-12-25 | Sale (`updateProductSale`, `finalPrice`, `discountPercent`, `onSale`), prices in whole VND | the `test(products)` sale commit |

@@ -30,6 +30,7 @@ export function useProductFilters() {
     storageGb: numbers(params, 'storageGb'),
     minPrice: number(params, 'minPrice'),
     maxPrice: number(params, 'maxPrice'),
+    onSale: params.get('onSale') === 'true' || undefined,
     sort: sort && SORTS.includes(sort) ? sort : 'newest',
   }
 
@@ -49,7 +50,7 @@ export function useProductFilters() {
 
   // Filters only: the search term, category and sort order stay.
   const clearFilters = () =>
-    update({ cpu: undefined, minPrice: undefined, maxPrice: undefined, gpu: [], brandId: [], ramGb: [], storageGb: [] })
+    update({ cpu: undefined, minPrice: undefined, maxPrice: undefined, onSale: undefined, gpu: [], brandId: [], ramGb: [], storageGb: [] })
 
   // Everything, search included: back to the full list.
   const reset = () => setParams(new URLSearchParams())

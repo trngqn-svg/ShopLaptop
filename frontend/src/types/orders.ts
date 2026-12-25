@@ -32,11 +32,13 @@ export interface OrderSummaryDto {
   createdAt: string
 }
 
-// Prices are never sent: the server reads them (business rule 1).
+// Prices are never sent: the server reads them (business rule 1). expectedTotal is what the customer saw;
+// the server refuses the order if its own total differs.
 export interface CreateOrderRequest {
   shippingName: string
   shippingPhone: string
   shippingAddress: string
+  expectedTotal: number
   items: { productId: number; quantity: number }[]
 }
 

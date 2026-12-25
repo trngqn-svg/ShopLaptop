@@ -290,6 +290,19 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                     b.Property<int>("RamGb")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("SaleEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("SaleEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("SalePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime?>("SaleStartsAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal>("ScreenInches")
                         .HasPrecision(3, 1)
                         .HasColumnType("numeric(3,1)");
@@ -328,7 +341,10 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", t =>
+                        {
+                            t.HasCheckConstraint("CK_Products_SalePrice", "NOT \"SaleEnabled\" OR (\"SalePrice\" IS NOT NULL AND \"SalePrice\" < \"Price\")");
+                        });
                 });
 
             modelBuilder.Entity("ShopLaptop.Core.Catalog.ProductImage", b =>

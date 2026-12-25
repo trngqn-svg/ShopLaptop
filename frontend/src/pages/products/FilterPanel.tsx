@@ -12,6 +12,7 @@ import { TextFilters } from './TextFilters'
 const GPU_OPTIONS = ['RTX 3050', 'RTX 4050', 'RTX 4060', 'RTX 4070', 'RTX 4080'].map((gpu) => ({ value: gpu, label: gpu }))
 const RAM_OPTIONS = [8, 16, 32, 64].map((gb) => ({ value: gb, label: `${gb} GB` }))
 const STORAGE_OPTIONS = [256, 512, 1024, 2048].map((gb) => ({ value: gb, label: formatStorage(gb) }))
+const SALE_OPTIONS = [{ value: 'sale', label: 'On sale' }]
 const BODY_ID = 'filter-body'
 
 interface Props {
@@ -29,7 +30,7 @@ export function FilterPanel({ query, brands, onChange, onClear, resultCount }: P
   const toggle = useRef<HTMLButtonElement>(null)
   const { brandId = [], gpu = [], ramGb = [], storageGb = [] } = query
   const hasFilters =
-    !!query.cpu || query.minPrice !== undefined || query.maxPrice !== undefined || brandId.length + gpu.length + ramGb.length + storageGb.length > 0
+    !!query.cpu || !!query.onSale || query.minPrice !== undefined || query.maxPrice !== undefined || brandId.length + gpu.length + ramGb.length + storageGb.length > 0
 
   // Go back to the top of the panel, so folding it brings the first results into view.
   const showResults = () => {
@@ -50,6 +51,9 @@ export function FilterPanel({ query, brands, onChange, onClear, resultCount }: P
       <div className="min-h-0 px-5 lg:overflow-y-auto lg:pr-3 lg:[scrollbar-color:color-mix(in_srgb,var(--color-ink-muted)_40%,transparent)_transparent] lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">
         <ActiveFilters query={query} brands={brands} onChange={onChange} className={open ? 'pt-5' : 'max-lg:pb-5 lg:pt-5'} />
         <div id={BODY_ID} className={`flex flex-col gap-4 divide-y divide-border py-5 *:not-last:pb-4 ${open ? '' : 'max-lg:hidden'}`}>
+          <FilterSection title="Deals">
+            <CheckboxGroup hideLegend legend="Deals" options={SALE_OPTIONS} selected={query.onSale ? ['sale'] : []} onChange={(on) => onChange({ onSale: on.length > 0 || undefined })} />
+          </FilterSection>
           <FilterSection title="CPU & price">
             {/* key: remount when these filters change in the URL (Back, Clear all) so the inputs show them */}
             <TextFilters key={[query.cpu, query.minPrice, query.maxPrice].join('|')} query={query} onChange={onChange} />

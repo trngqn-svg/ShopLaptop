@@ -2,13 +2,14 @@ import { Link, Navigate } from 'react-router'
 import { ErrorState } from '../../components/ErrorState'
 import { PriceTag } from '../../components/PriceTag'
 import { useAuth } from '../../hooks/useAuth'
-import { useCart } from '../../hooks/useCart'
+import { useFreshCart } from '../../hooks/useFreshCart'
+import { formatPrice } from '../../lib/format'
 import { ShippingForm } from './ShippingForm'
 import { useCheckout } from './useCheckout'
 
 export function CheckoutPage() {
   const { user } = useAuth()
-  const { lines, subtotal } = useCart()
+  const { lines, subtotal } = useFreshCart()
   const checkout = useCheckout()
 
   // After a successful order the cart is cleared while navigation to the order page is still in flight.
@@ -22,6 +23,9 @@ export function CheckoutPage() {
       )}
       {checkout.unavailableProducts.length > 0 && (
         <ErrorState title="Some laptops are no longer sold" message={`Remove them from your cart: ${checkout.unavailableProducts.join(', ')}.`} />
+      )}
+      {checkout.changedTotal !== undefined && (
+        <ErrorState title="Prices have changed" message={`Your order now costs ${formatPrice(checkout.changedTotal)}. Check it, then place the order again.`} />
       )}
       {checkout.otherError && <ErrorState title="The order could not be placed" message={checkout.otherError} />}
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">

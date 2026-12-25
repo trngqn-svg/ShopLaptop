@@ -6,7 +6,7 @@ namespace ShopLaptop.Core.Catalog;
 // Field rules from docs/api/products.md#shared-behaviour. Brand/category existence is checked by the service.
 public static class ProductRules
 {
-    public const decimal MaxPrice = 999_999_999.99m;
+    public const decimal MaxPrice = 999_999_999m;
     public const int MaxImages = 10;
     public const int MaxImageUrlLength = 500;
     public const int MaxSearchLength = 100;
@@ -28,8 +28,7 @@ public static class ProductRules
         var gpu = Optional(r.Gpu, "gpu", 100);
 
         if (r.Price is not { } price) Error("price", "Price is required.");
-        else if (price <= 0 || price > MaxPrice || decimal.Round(price, 2) != price)
-            Error("price", $"Price must be greater than 0, at most {MaxPrice} and have at most 2 decimals.");
+        else if (!IsMoney(price)) Error("price", MoneyMessage);
 
         var stock = 0;
         if (isCreate)
@@ -86,6 +85,32 @@ public static class ProductRules
         => r.Stock is >= 0 ? r.Stock.Value
             : throw new ValidationException(new Dictionary<string, string[]> { ["stock"] = ["Stock must be 0 or more."] });
 
+    /// <summary>Checks the sale settings against the regular price. Dates come back in UTC.</summary>
+    /// <exception cref="ValidationException">errors.isEnabled, salePrice, startsAt, endsAt</exception>
+    public static ProductSaleDto ValidSale(UpdateSaleRequest r, decimal price)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (r.IsEnabled is null) errors["isEnabled"] = ["isEnabled is required."];
+
+        if (r.SalePrice is { } salePrice && !IsMoney(salePrice)) errors["salePrice"] = [MoneyMessage];
+        else if (r.IsEnabled == true && r.SalePrice is null) errors["salePrice"] = ["Sale price is required while the sale is on."];
+        else if (r.IsEnabled == true && r.SalePrice >= price) errors["salePrice"] = ["Sale price must be below the regular price."];
+
+        var startsAt = Utc(r.StartsAt, "startsAt");
+        var endsAt = Utc(r.EndsAt, "endsAt");
+        if (startsAt >= endsAt) errors["endsAt"] = ["The end must be after the start."];
+
+        if (errors.Count > 0) throw new ValidationException(errors);
+        return new ProductSaleDto(r.IsEnabled!.Value, r.SalePrice, startsAt, endsAt);
+
+        // JSON dates without an offset arrive as Unspecified: we cannot know which moment they mean.
+        DateTime? Utc(DateTime? value, string field)
+        {
+            if (value?.Kind == DateTimeKind.Unspecified) errors[field] = [$"{field} must include an offset, e.g. Z or +07:00."];
+            return value?.ToUniversalTime();
+        }
+    }
+
     /// <exception cref="ValidationException">errors.page, pageSize, minPrice, maxPrice, sort, q, cpu, gpu</exception>
     public static void EnsureValid(ProductQuery q)
     {
@@ -100,6 +125,10 @@ public static class ProductRules
         if (q.Gpu?.Any(g => g?.Trim().Length > MaxSearchLength) == true) errors["gpu"] = [$"Each gpu must be at most {MaxSearchLength} characters."];
         if (errors.Count > 0) throw new ValidationException(errors);
     }
+
+    private static readonly string MoneyMessage = $"Must be a whole amount in VND, greater than 0 and at most {MaxPrice}.";
+
+    private static bool IsMoney(decimal value) => value > 0 && value <= MaxPrice && decimal.Truncate(value) == value;
 
     private static bool IsHttpUrl(string? url)
         => url is { Length: > 0 and <= MaxImageUrlLength }

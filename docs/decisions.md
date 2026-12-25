@@ -31,3 +31,13 @@ Format: **context → decision → consequences**.
 - **Decision:** Tailwind CSS v4 through `@tailwindcss/vite`. Colours, radius and shadows are defined once as tokens in `frontend/src/index.css` (`@theme`) and used by name (`bg-surface`, `text-ink-muted`, `rounded-card`, `shadow-card`). Spacing and type use Tailwind's scale. Shared looks live in components (`Button`, `PriceTag`, `ProductCard`...), not in copied class strings.
 - **Why not MUI:** a heavy runtime and its own look to fight. **Why not CSS Modules:** tokens and consistency would need more hand-written CSS.
 - **Consequences:** no hex values or arbitrary pixel values in components; a new colour or radius is added to `@theme` first.
+
+## ADR-006: Prices are in VND
+- **Context:** The shop sells in Vietnam. Prices were first shown in USD, as in the API examples.
+- **Decision:** One currency, VND, in whole đồng. The API rejects prices with decimals. Columns stay `numeric(18,2)`, so no migration is needed. The frontend formats money only in `lib/format.ts`.
+- **Consequences:** Amounts stored before this change are USD numbers and must be converted once. Small numbers in contract examples and tests (`1499.00`) are still valid whole amounts.
+
+## ADR-007: The sale price is computed, not stored as the final price
+- **Context:** A sale can be switched by hand and can also start and end by itself.
+- **Decision:** `Product` stores the sale settings. `finalPrice` is computed in each query from those settings and the current UTC time. `OrderItem.UnitPrice` stores what was actually charged.
+- **Consequences:** No background job is needed to start or end a sale. Filtering and sorting by price use an expression, which a plain index on `Price` does not cover; that is fine at this catalogue size.

@@ -93,4 +93,43 @@ public class UpdateProductTests(ApiFactory factory) : ProductTestBase(factory)
 
         Assert.Equal(HttpStatusCode.Forbidden, (await PutAsync(created.Id, await BodyAsync(), "customer")).StatusCode);
     }
+
+    [Fact]
+    public async Task PRD_UPDATE_09_keeps_the_sale()
+    {
+        var created = await CreateAsync(("price", 2000m));
+        var onSale = await SetSaleAsync(created.Id, 1700m, endsAt: DateTime.UtcNow.Date.AddDays(1));
+
+        var response = await PutAsync(created.Id, await BodyAsync(("name", "Renamed"), ("price", 2000m)));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var p = (await response.Content.ReadFromJsonAsync<Product>())!;
+        Assert.Equal("Renamed", p.Name);
+        Assert.Equal(onSale.Sale, p.Sale);
+        Assert.Equal(1700m, p.FinalPrice);
+    }
+
+    [Fact]
+    public async Task PRD_UPDATE_10_price_not_above_enabled_sale_price_returns_400()
+    {
+        var created = await CreateAsync(("price", 2000m));
+        await SetSaleAsync(created.Id, 900m);
+
+        var response = await PutAsync(created.Id, await BodyAsync(("price", 900m)));
+
+        await RegisterTests.AssertValidationErrorAsync(response, "price");
+        Assert.Equal(2000m, (await GetProductAsync(created.Id)).Price);
+    }
+
+    [Fact]
+    public async Task PRD_UPDATE_11_disabled_sale_does_not_limit_the_price()
+    {
+        var created = await CreateAsync(("price", 2000m));
+        await SetSaleAsync(created.Id, 900m, isEnabled: false);
+
+        var response = await PutAsync(created.Id, await BodyAsync(("price", 800m)));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(800m, (await response.Content.ReadFromJsonAsync<Product>())!.FinalPrice);
+    }
 }

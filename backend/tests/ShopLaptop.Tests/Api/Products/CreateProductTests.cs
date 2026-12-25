@@ -51,7 +51,7 @@ public class CreateProductTests(ApiFactory factory) : ProductTestBase(factory)
         var location = response.Headers.Location!;
         var path = location.IsAbsoluteUri ? location.AbsolutePath : location.OriginalString;
         Assert.Equal($"{Path}/{p.Id}", path);
-        AssertSameJson(json, await (await GetAsync(path)).Content.ReadAsStringAsync());
+        AssertSameJson(json, await (await GetAsync(path, "admin")).Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -156,5 +156,18 @@ public class CreateProductTests(ApiFactory factory) : ProductTestBase(factory)
 
         await RegisterTests.AssertValidationErrorAsync(response, fields);
         Assert.Equal(0, await ProductCountAsync());
+    }
+
+    [Fact]
+    public Task PRD_CREATE_17_price_with_decimals_returns_400() => RejectsAsync([("price", 1000.5m)], "price");
+
+    [Fact]
+    public async Task PRD_CREATE_18_new_product_has_no_sale()
+    {
+        var p = await CreateAsync(("price", 2000m));
+
+        Assert.Equal(2000m, p.FinalPrice);
+        Assert.Null(p.DiscountPercent);
+        Assert.Equal(new Sale(false, null, null, null), p.Sale);
     }
 }

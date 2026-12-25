@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { ProductSummaryDto } from '../types/catalog'
 import { CartContext, MAX_LINES, MAX_QUANTITY, type CartLine } from './cartContext'
 
@@ -14,6 +14,8 @@ function load(): CartLine[] {
 }
 
 const clamp = (quantity: number, stock: number) => Math.max(1, Math.min(quantity, MAX_QUANTITY, Math.max(stock, 1)))
+
+const snapshot = (p: ProductSummaryDto) => ({ slug: p.slug, name: p.name, price: p.finalPrice, thumbnailUrl: p.thumbnailUrl, stock: p.stock })
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(load)
@@ -32,22 +34,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!existing && lines.length >= MAX_LINES) return false
     const line: CartLine = {
       productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      price: product.price,
-      thumbnailUrl: product.thumbnailUrl,
-      stock: product.stock,
+      ...snapshot(product),
       quantity: clamp((existing?.quantity ?? 0) + quantity, product.stock),
     }
     setLines(existing ? lines.map((l) => (l.productId === product.id ? line : l)) : [...lines, line])
     return true
   }
 
+  const sync = useCallback((products: ProductSummaryDto[]) => {
+    setLines((current) =>
+      current.map((line) => {
+        const product = products.find((p) => p.id === line.productId)
+        return product ? { ...line, ...snapshot(product) } : line
+      }),
+    )
+  }, [])
+
   const value = {
     lines,
     itemCount: lines.reduce((sum, l) => sum + l.quantity, 0),
     subtotal: lines.reduce((sum, l) => sum + l.price * l.quantity, 0),
     add,
+    sync,
     setQuantity: (productId: number, quantity: number) =>
       setLines(lines.map((l) => (l.productId === productId ? { ...l, quantity: clamp(quantity, l.stock) } : l))),
     remove: (productId: number) => setLines(lines.filter((l) => l.productId !== productId)),

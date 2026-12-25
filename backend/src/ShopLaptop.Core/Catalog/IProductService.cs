@@ -11,5 +11,6 @@ public interface IProductService
     Task<ProductDto> CreateAsync(ProductRequest request, CancellationToken ct);
     Task<ProductDto> UpdateAsync(int id, ProductRequest request, CancellationToken ct);
     Task<ProductDto> UpdateStockAsync(int id, UpdateStockRequest request, CancellationToken ct);
+    Task<ProductDto> UpdateSaleAsync(int id, UpdateSaleRequest request, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);
 }

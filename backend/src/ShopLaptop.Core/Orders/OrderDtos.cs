@@ -10,12 +10,14 @@ public sealed record OrderDto(
 public sealed record OrderSummaryDto(
     int Id, string UserId, string CustomerEmail, OrderStatus Status, decimal Total, int ItemCount, DateTime CreatedAt);
 
-// Nullable so the service, not model binding, reports missing fields. Prices sent by the client are not even bound.
+// Nullable so the service, not model binding, reports missing fields. Prices sent by the client are not even bound;
+// ExpectedTotal is only compared with the server's total, never charged.
 public sealed class CreateOrderRequest
 {
     public string? ShippingName { get; init; }
     public string? ShippingPhone { get; init; }
     public string? ShippingAddress { get; init; }
+    public decimal? ExpectedTotal { get; init; }
     public List<OrderLineRequest?>? Items { get; init; }
 }
 

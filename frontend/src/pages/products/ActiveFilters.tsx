@@ -22,6 +22,7 @@ export function ActiveFilters({ query, brands, onChange, className = '' }: Props
     }))
 
   const chips = [
+    { id: 'sale', name: 'Deals', label: query.onSale && 'On sale', remove: { onSale: undefined } },
     { id: 'cpu', name: 'CPU', label: query.cpu, remove: { cpu: undefined } },
     { id: 'min', name: 'Min price', label: query.minPrice !== undefined && `From ${formatPrice(query.minPrice)}`, remove: { minPrice: undefined } },
     { id: 'max', name: 'Max price', label: query.maxPrice !== undefined && `Up to ${formatPrice(query.maxPrice)}`, remove: { maxPrice: undefined } },

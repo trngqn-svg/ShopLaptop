@@ -9,6 +9,11 @@ public class Product
     public string Slug { get; set; } = "";
     public string? Description { get; set; }
     public decimal Price { get; set; }
+    // Sale settings only; the final price is computed when read (business rule 7).
+    public bool SaleEnabled { get; set; }
+    public decimal? SalePrice { get; set; }
+    public DateTime? SaleStartsAt { get; set; }
+    public DateTime? SaleEndsAt { get; set; }
     public int Stock { get; set; }
     public int BrandId { get; set; }
     public Brand Brand { get; set; } = null!;
