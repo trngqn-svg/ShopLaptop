@@ -36,3 +36,12 @@ public sealed class ReviewNotAllowedException(ReviewBlock reasonCode)
 {
     public ReviewBlock ReasonCode { get; } = reasonCode;
 }
+
+// 429 with a Retry-After header (docs/api/chat.md).
+public sealed class ChatLimitException(TimeSpan retryAfter) : DomainException("You have reached today's chat limit.")
+{
+    public TimeSpan RetryAfter { get; } = retryAfter;
+}
+
+// 503: no API key, or the model failed or was too slow (docs/api/chat.md).
+public sealed class ChatUnavailableException() : DomainException("The assistant is unavailable right now.");
