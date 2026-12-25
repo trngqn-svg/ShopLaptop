@@ -1,59 +1,51 @@
-import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { FormField } from '../../components/FormField'
 import { useAuth } from '../../hooks/useAuth'
 import { useNextPath } from '../../hooks/useNextPath'
-import { errorMessage, fieldErrors } from '../../lib/problem'
+import { useToast } from '../../hooks/useToast'
+import { errorMessage } from '../../lib/problem'
 import { AuthCard } from './AuthCard'
+import { emailError, newPasswordError } from './authRules'
+import { PasswordRules } from './PasswordRules'
+import { useAuthForm } from './useAuthForm'
 
 export function RegisterPage() {
   const { user, register } = useAuth()
   const next = useNextPath()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ fullName: '', email: '', password: '' })
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
+  const showToast = useToast()
+  const { form, field, values, failure, busy } = useAuthForm({
+    initial: { fullName: '', email: '', password: '', confirmPassword: '' },
+    validate: ({ fullName, email, password, confirmPassword }) => ({
+      fullName: fullName.trim() === '' ? 'Enter your full name.' : undefined,
+      email: emailError(email),
+      password: newPasswordError(password),
+      confirmPassword: confirmPassword === '' ? 'Enter your password again.' : confirmPassword !== password ? 'The passwords don’t match.' : undefined,
+    }),
+    send: async ({ fullName, email, password }) => {
+      await register({ fullName, email, password })
+      showToast('Your account is ready. Welcome to Laptopia!')
+      navigate(next, { replace: true })
+    },
+  })
 
   if (user) return <Navigate to={next} replace />
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      await register(form)
-      navigate(next, { replace: true })
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const errors = fieldErrors(error)
 
   return (
     <AuthCard
       title="Create an account"
       footer={<>Already have an account? <Link className="font-medium text-primary" to={`/login?next=${encodeURIComponent(next)}`}>Log in</Link></>}
     >
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        {error !== null && Object.keys(errors).length === 0 && <ErrorState title={errorMessage(error)} />}
-        <FormField id="register-name" label="Full name" autoComplete="name" required maxLength={200} value={form.fullName} error={errors.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-        <FormField id="register-email" label="Email" type="email" autoComplete="email" required value={form.email} error={errors.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <FormField
-          id="register-password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={form.password}
-          error={errors.password}
-          hint="At least 6 characters, with upper and lower case letters, a digit and a symbol."
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
+      <form {...form} className="flex flex-col gap-4">
+        {failure !== null && <ErrorState compact title={errorMessage(failure)} />}
+        <FormField id="register-name" label="Full name" autoComplete="name" maxLength={200} {...field('fullName')} />
+        <FormField id="register-email" label="Email" type="email" autoComplete="email" maxLength={256} {...field('email')} />
+        <FormField id="register-password" label="Password" type="password" autoComplete="new-password" aria-describedby="register-password-rules" {...field('password')} />
+        <PasswordRules id="register-password-rules" password={values.password} />
+        <FormField id="register-confirm" label="Confirm password" type="password" autoComplete="new-password" {...field('confirmPassword')} />
+        <Button type="submit" loading={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
       </form>
     </AuthCard>
   )

@@ -1,0 +1,3 @@
+// Look and states of a text control, shared by <FormField> and <TextAreaField>. 16px on phones, so iOS does not zoom in on focus.
+export const fieldClass =
+  'w-full rounded-control border border-border bg-surface px-3 py-2 text-base outline-none transition-[border-color,box-shadow] duration-200 hover:border-ink-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:border-border disabled:bg-canvas disabled:text-ink-muted aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/30 motion-reduce:transition-none sm:text-sm'
