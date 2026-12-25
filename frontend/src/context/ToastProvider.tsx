@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Toast } from '../components/Toast'
 import { ToastContext, type ToastContent } from './toastContext'
 
-const VISIBLE_MS = 4000
+const VISIBLE_MS = 5000
 
 // Must be inside the router: a toast can hold a link.
 export function ToastProvider({ children }: { children: ReactNode }) {

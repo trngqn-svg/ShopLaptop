@@ -1,6 +1,6 @@
 import { formatPrice } from '../lib/format'
 
-const sizes = { sm: 'text-base', md: 'text-lg', lg: 'text-3xl' }
+const sizes = { sm: 'text-base', md: 'text-lg', total: 'text-xl', lg: 'text-3xl' }
 
 interface Props {
   value: number

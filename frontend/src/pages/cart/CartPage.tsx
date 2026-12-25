@@ -1,44 +1,82 @@
+import { ArrowLeft, ShoppingCart } from 'lucide-react'
+import { useRef } from 'react'
 import { Link } from 'react-router'
 import { buttonClass } from '../../components/buttonClass'
 import { EmptyState } from '../../components/EmptyState'
-import { PriceTag } from '../../components/PriceTag'
+import { ErrorState } from '../../components/ErrorState'
 import { useFreshCart } from '../../hooks/useFreshCart'
+import { cartRow } from './cartLayout'
 import { CartLineItem } from './CartLineItem'
+import { CartSkeleton } from './CartSkeleton'
+import { CheckoutBar } from './CheckoutBar'
+import { lineProblem } from './lineProblem'
+import { OrderSummary } from './OrderSummary'
+import { useRemoveFromCart } from './useRemoveFromCart'
 
 export function CartPage() {
-  const { lines, subtotal, setQuantity, remove } = useFreshCart()
+  const { lines, itemCount, subtotal, setQuantity, goneIds, isLoading, isError, isFetching, refresh } = useFreshCart()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // The pressed button is gone with its row; without this, keyboard users would start again at the top of the page.
+  const { leaving, removeLine } = useRemoveFromCart(() => headingRef.current?.focus({ preventScroll: true }))
 
   if (lines.length === 0)
     return (
       <EmptyState
+        icon={ShoppingCart}
         title="Your cart is empty"
         message="Browse the shop and add a laptop to get started."
-        action={<Link to="/" className={buttonClass('secondary')}>Browse laptops</Link>}
+        action={<Link to="/" className={buttonClass('primary')}>Continue shopping</Link>}
       />
     )
+  if (isLoading) return <CartSkeleton rows={lines.length} />
+
+  const rows = lines.map((line) => ({ line, problem: lineProblem(line, goneIds.includes(line.productId)) }))
+  const blocked = rows.some((r) => r.problem)
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
-      <section aria-labelledby="cart-heading" className="rounded-card bg-surface px-6 shadow-card">
-        <h1 id="cart-heading" className="pt-6 text-2xl font-bold">
-          Your cart
-        </h1>
-        <ul className="divide-y divide-border">
-          {lines.map((line) => (
-            <CartLineItem key={line.productId} line={line} onQuantity={(q) => setQuantity(line.productId, q)} onRemove={() => remove(line.productId)} />
-          ))}
-        </ul>
-      </section>
-      <aside aria-label="Cart summary" className="flex h-fit flex-col gap-4 rounded-card bg-surface p-6 shadow-card">
-        <div className="flex items-center justify-between">
-          <span className="text-ink-muted">Subtotal</span>
-          <PriceTag value={subtotal} />
+    <div className="flex flex-col gap-6">
+      {isError && (
+        <ErrorState
+          compact
+          title="We couldn’t check the latest prices and stock"
+          message="You are seeing the details saved when you last opened your cart."
+          onRetry={refresh}
+          retrying={isFetching}
+        />
+      )}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-labelledby="cart-heading" className="@container rounded-card bg-surface px-4 shadow-card sm:px-6">
+            <h1 id="cart-heading" ref={headingRef} tabIndex={-1} className="pt-6 text-2xl font-bold outline-none">
+              Shopping cart <span className="text-base font-normal text-ink-muted">({itemCount} {itemCount === 1 ? 'item' : 'items'})</span>
+            </h1>
+            {/* Visual only: every value in a line has its own label for screen readers. */}
+            <div aria-hidden="true" className={`${cartRow} hidden border-b border-border pt-4 pb-2 text-sm text-ink-muted @2xl:grid`}>
+              <span className="col-span-2">Product</span>
+              <span>Quantity</span>
+              <span className="text-right">Total</span>
+            </div>
+            <ul className="divide-y divide-border">
+              {rows.map(({ line, problem }) => (
+                <CartLineItem
+                  key={line.productId}
+                  line={line}
+                  problem={problem}
+                  leaving={leaving.includes(line.productId)}
+                  onQuantity={(q) => setQuantity(line.productId, q)}
+                  onRemove={() => removeLine(line)}
+                />
+              ))}
+            </ul>
+          </section>
+          <Link to="/" className="group inline-flex items-center gap-2 self-start rounded-control text-sm font-medium text-primary hover:underline">
+            <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none" />
+            Continue shopping
+          </Link>
         </div>
-        <p className="text-xs text-ink-muted">Final prices and stock are confirmed when you place the order. Payment is cash on delivery.</p>
-        <Link to="/checkout" className={buttonClass('primary')}>
-          Go to checkout
-        </Link>
-      </aside>
+        <OrderSummary lines={lines} total={subtotal} blocked={blocked} />
+      </div>
+      <CheckoutBar total={subtotal} blocked={blocked} />
     </div>
   )
 }

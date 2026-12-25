@@ -11,6 +11,12 @@ export interface CartLine {
   thumbnailUrl: string | null
   stock: number
   quantity: number
+  // Missing in carts saved before these fields existed; the next sync fills them in.
+  regularPrice?: number
+  addedPrice?: number // the final price when the customer added it, to tell them when it changed
+  cpu?: string
+  ramGb?: number
+  storageGb?: number
 }
 
 export const MAX_LINES = 20
@@ -26,6 +32,8 @@ export interface CartState {
   sync: (products: ProductSummaryDto[]) => void
   setQuantity: (productId: number, quantity: number) => void
   remove: (productId: number) => void
+  // Puts a removed line back at its old place with fresh data. Returns why it could not, or null.
+  restore: (line: CartLine, index: number, product: ProductSummaryDto) => string | null
   clear: () => void
 }
 

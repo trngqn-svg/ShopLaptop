@@ -7,7 +7,7 @@ interface Props {
   // Given when content could not load: shows a calm full panel with a retry button instead of the red notice.
   onRetry?: () => void
   retrying?: boolean
-  // A small alert box with an icon, for the top of a form.
+  // A small alert box with an icon, for the top of a form or list. Can also offer a retry.
   compact?: boolean
 }
 
@@ -19,6 +19,11 @@ export function ErrorState({ title, message, onRetry, retrying = false, compact 
         <div>
           <p className="font-medium">{title}</p>
           {message && <p className="mt-1 text-ink-muted">{message}</p>}
+          {onRetry && (
+            <button type="button" onClick={onRetry} disabled={retrying} className="mt-1 cursor-pointer rounded-control font-medium underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+              {retrying ? 'Trying again…' : 'Try again'}
+            </button>
+          )}
         </div>
       </div>
     )

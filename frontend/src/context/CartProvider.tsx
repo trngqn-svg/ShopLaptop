@@ -15,7 +15,19 @@ function load(): CartLine[] {
 
 const clamp = (quantity: number, stock: number) => Math.max(1, Math.min(quantity, MAX_QUANTITY, Math.max(stock, 1)))
 
-const snapshot = (p: ProductSummaryDto) => ({ slug: p.slug, name: p.name, price: p.finalPrice, thumbnailUrl: p.thumbnailUrl, stock: p.stock })
+const CART_FULL = `Your cart already has ${MAX_LINES} different laptops, the most one order can hold.`
+
+const snapshot = (p: ProductSummaryDto) => ({
+  slug: p.slug,
+  name: p.name,
+  price: p.finalPrice,
+  regularPrice: p.price,
+  thumbnailUrl: p.thumbnailUrl,
+  stock: p.stock,
+  cpu: p.cpu,
+  ramGb: p.ramGb,
+  storageGb: p.storageGb,
+})
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(load)
@@ -38,10 +50,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const add = (product: ProductSummaryDto, quantity: number) => {
     const current = latest.current
     const existing = current.find((l) => l.productId === product.id)
-    if (!existing && current.length >= MAX_LINES) return `Your cart already has ${MAX_LINES} different laptops, the most one order can hold.`
+    if (!existing && current.length >= MAX_LINES) return CART_FULL
     const line: CartLine = {
       productId: product.id,
       ...snapshot(product),
+      addedPrice: product.finalPrice,
       quantity: clamp((existing?.quantity ?? 0) + quantity, product.stock),
     }
     if (existing && line.quantity <= existing.quantity) return `Your cart already has ${existing.quantity} of this laptop, the most you can order now.`
@@ -50,11 +63,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return null
   }
 
+  const restore = (line: CartLine, index: number, product: ProductSummaryDto) => {
+    const current = latest.current
+    if (current.some((l) => l.productId === line.productId)) return null // added again in the meantime
+    if (current.length >= MAX_LINES) return CART_FULL
+    latest.current = current.toSpliced(index, 0, { ...line, ...snapshot(product), quantity: clamp(line.quantity, product.stock) })
+    setLines(latest.current)
+    return null
+  }
+
   const sync = useCallback((products: ProductSummaryDto[]) => {
     setLines((current) =>
       current.map((line) => {
         const product = products.find((p) => p.id === line.productId)
-        return product ? { ...line, ...snapshot(product) } : line
+        return product ? { ...line, addedPrice: line.addedPrice ?? line.price, ...snapshot(product) } : line
       }),
     )
   }, [])
@@ -66,8 +88,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     add,
     sync,
     setQuantity: (productId: number, quantity: number) =>
-      setLines(lines.map((l) => (l.productId === productId ? { ...l, quantity: clamp(quantity, l.stock) } : l))),
-    remove: (productId: number) => setLines(lines.filter((l) => l.productId !== productId)),
+      setLines((current) => current.map((l) => (l.productId === productId ? { ...l, quantity: clamp(quantity, l.stock) } : l))),
+    remove: (productId: number) => setLines((current) => current.filter((l) => l.productId !== productId)),
+    restore,
     clear: () => setLines([]),
   }
 

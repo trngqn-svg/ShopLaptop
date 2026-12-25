@@ -32,6 +32,11 @@ export function Toast({ toast, onClose, onHold }: Props) {
                 {toast.link.label}
               </Link>
             )}
+            {toast.action && (
+              <button type="button" onClick={() => { onClose(); toast.action!.onClick() }} className="mt-1 cursor-pointer rounded-control font-medium text-primary underline-offset-2 hover:underline">
+                {toast.action.label}
+              </button>
+            )}
           </div>
           <button type="button" aria-label="Dismiss" onClick={onClose} className="cursor-pointer rounded-control p-1 text-ink-muted transition-colors hover:text-ink">
             <X aria-hidden="true" className="size-4" />

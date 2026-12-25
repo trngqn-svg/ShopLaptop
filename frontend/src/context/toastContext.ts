@@ -4,6 +4,7 @@ export interface ToastContent {
   title: string
   detail?: string
   link?: { to: string; label: string }
+  action?: { label: string; onClick: () => void }
   tone?: 'success' | 'error'
 }
 
