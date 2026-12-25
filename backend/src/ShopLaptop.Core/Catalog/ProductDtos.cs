@@ -2,12 +2,12 @@ namespace ShopLaptop.Core.Catalog;
 
 // Shapes from docs/api/products.md#schemas.
 public sealed record ProductSummaryDto(
-    int Id, string Sku, string Name, string Slug, decimal Price, decimal FinalPrice, int? DiscountPercent, int Stock, BrandDto Brand, CategoryDto Category,
+    int Id, string Sku, string Name, string Slug, decimal Price, decimal FinalPrice, int? DiscountPercent, decimal? AverageRating, int ReviewCount, int Stock, BrandDto Brand, CategoryDto Category,
     string Cpu, string? Gpu, int RamGb, int StorageGb, decimal ScreenInches, string? ThumbnailUrl, bool IsActive);
 
 // Sale is null unless the caller is an Admin.
 public sealed record ProductDto(
-    int Id, string Sku, string Name, string Slug, decimal Price, decimal FinalPrice, int? DiscountPercent, int Stock, BrandDto Brand, CategoryDto Category,
+    int Id, string Sku, string Name, string Slug, decimal Price, decimal FinalPrice, int? DiscountPercent, decimal? AverageRating, int ReviewCount, int Stock, BrandDto Brand, CategoryDto Category,
     string Cpu, string? Gpu, int RamGb, int StorageGb, decimal ScreenInches, string? ThumbnailUrl, bool IsActive,
     string? Description, IReadOnlyList<string> ImageUrls, ProductSaleDto? Sale, DateTime CreatedAt, DateTime UpdatedAt);
 

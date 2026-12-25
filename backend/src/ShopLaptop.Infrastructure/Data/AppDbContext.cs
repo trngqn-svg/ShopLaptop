@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Orders;
+using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Identity;
 
 namespace ShopLaptop.Infrastructure.Data;
@@ -16,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewModeration> ReviewModerations => Set<ReviewModeration>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -71,6 +74,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(i => i.ProductName).HasMaxLength(200);
             e.Property(i => i.UnitPrice).HasPrecision(18, 2);
             e.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Review>(e =>
+        {
+            e.Property(r => r.Comment).HasMaxLength(ReviewRules.MaxCommentLength);
+            e.Property(r => r.HiddenReason).HasMaxLength(ReviewRules.MaxReasonLength);
+            e.Property(r => r.Version).IsRowVersion(); // xmin, as on Product
+            // Covers deleted rows too, so writing again must reuse the old row and its moderation state.
+            e.HasIndex(r => new { r.ProductId, r.UserId }).IsUnique();
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5");
+                t.HasCheckConstraint("CK_Reviews_HiddenReason", "\"IsHidden\" = (\"HiddenReason\" IS NOT NULL)");
+            });
+            e.HasOne(r => r.Product).WithMany(p => p.Reviews).HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ReviewModeration>(e =>
+        {
+            e.Property(m => m.Action).HasConversion<string>().HasMaxLength(20);
+            e.Property(m => m.Reason).HasMaxLength(ReviewRules.MaxReasonLength);
+            e.HasOne<Review>().WithMany().HasForeignKey(m => m.ReviewId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(m => m.ActorId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

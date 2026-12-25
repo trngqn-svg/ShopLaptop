@@ -7,18 +7,19 @@ interface Props {
   pageSize: number
   totalCount: number
   onChange: (page: number) => void
+  scrollToTop?: boolean // off when the list is only one part of its page
 }
 
 const cellClass = 'inline-flex h-8 min-w-8 items-center justify-center rounded-control px-1 text-sm font-medium sm:h-9 sm:min-w-9'
 
-export function Pagination({ page, pageSize, totalCount, onChange }: Props) {
+export function Pagination({ page, pageSize, totalCount, onChange, scrollToTop = true }: Props) {
   const pages = Math.max(1, Math.ceil(totalCount / pageSize))
   if (pages === 1) return null
 
   // The bar sits below the list, so start the new page from its top.
   const go = (next: number) => {
     onChange(next)
-    window.scrollTo({ top: 0 })
+    if (scrollToTop) window.scrollTo({ top: 0 })
   }
 
   return (

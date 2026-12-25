@@ -19,6 +19,8 @@ export interface ProductSummaryDto {
   price: number // regular price
   finalPrice: number // what a buyer pays now
   discountPercent: number | null // null when no sale is active
+  averageRating: number | null // 1 decimal; null when there are no reviews
+  reviewCount: number
   stock: number
   brand: BrandDto
   category: CategoryDto

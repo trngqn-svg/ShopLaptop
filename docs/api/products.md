@@ -49,6 +49,10 @@ Example: name `ASUS ROG Strix G16`, sku `G614JV-N3135W` → `asus-rog-strix-g16-
 - `sale` (the settings) is returned only to an Admin. For everyone else it is `null`, so an upcoming sale is not revealed.
 - Sale settings change only through `updateProductSale`. A `sale` field sent to create or update is ignored. New products have no sale.
 
+**Rating**: computed from the product's public reviews, meaning neither hidden nor deleted ([reviews.md](reviews.md)).
+- `averageRating` = the mean rating rounded to 1 decimal (halves round up), or `null` with no reviews.
+- `reviewCount` = how many there are, 0 with none.
+
 **Images**: `imageUrls` holds 0–10 absolute `http`/`https` URLs, each ≤ 500 characters. Their order is the display order (`SortOrder` = index). The first one is the thumbnail. Uploading files is out of scope: images are hosted elsewhere.
 
 **Brand and category**: `brandId` and `categoryId` must name an existing brand and category. An unknown id is a validation error (400), not a 404.
@@ -64,7 +68,7 @@ Example: name `ASUS ROG Strix G16`, sku `G614JV-N3135W` → `asus-rog-strix-g16-
 ```yaml
 ProductSummaryDto:       # list item
   type: object
-  required: [id, sku, name, slug, price, finalPrice, discountPercent, stock, brand, category, cpu, gpu, ramGb, storageGb, screenInches, thumbnailUrl, isActive]
+  required: [id, sku, name, slug, price, finalPrice, discountPercent, averageRating, reviewCount, stock, brand, category, cpu, gpu, ramGb, storageGb, screenInches, thumbnailUrl, isActive]
   properties:
     id:           { type: integer, example: 1 }
     sku:          { type: string, maxLength: 50, example: "G614JV-N3135W" }
@@ -73,6 +77,8 @@ ProductSummaryDto:       # list item
     price:        { type: number, format: decimal, example: 34990000, description: "Regular price" }
     finalPrice:   { type: number, format: decimal, example: 29741500, description: "What a buyer pays now" }
     discountPercent: { type: [integer, "null"], example: 15, description: "null when no sale is active" }
+    averageRating: { type: [number, "null"], example: 4.7, description: "1 decimal; null when there are no reviews" }
+    reviewCount:  { type: integer, example: 24 }
     stock:        { type: integer, example: 12 }
     brand:        { $ref: BrandDto }       # from brands.md
     category:     { $ref: CategoryDto }    # from categories.md
@@ -209,6 +215,7 @@ Unknown brand or category ids simply match nothing (not 400).
 | PRD-LIST-25 | the same setup | GET `?maxPrice=950`, then `?minPrice=950` | P1 only; then P2 only |
 | PRD-LIST-26 | the same setup | GET `?sort=price_asc`, then `?sort=price_desc` | P1, P2; then P2, P1 |
 | PRD-LIST-27 | products with: an active sale, no sale, a disabled sale, a sale starting tomorrow, a sale that ended yesterday | GET `?onSale=true` | 200, only the active one, `totalCount` = 1 |
+| PRD-LIST-28 | P1 with visible ratings 5, 4, 4, a hidden 1 and a deleted 1; P2 with no reviews | GET with no token | P1: `averageRating` = 4.3, `reviewCount` = 3. P2: `averageRating` = `null`, `reviewCount` = 0 |
 
 ---
 
@@ -231,6 +238,7 @@ Unknown brand or category ids simply match nothing (not 400).
 | PRD-GET-02 | no products | GET `/api/products/999` | 404 |
 | PRD-GET-03 | an inactive product | GET its id with no token, then with a Customer token | 404 both times |
 | PRD-GET-04 | an inactive product, an Admin token | GET its id | 200, `isActive` = `false` |
+| PRD-GET-05 | a product with visible ratings 5 and 4 | GET its id, then the author of the 4 deletes it and GET again | `averageRating` = 4.5, `reviewCount` = 2; then 5 and 1 |
 
 ---
 
@@ -478,3 +486,4 @@ None. The defaults below were confirmed by the owner on 2026-12-22 and are now d
 |------|--------|-------------------------|
 | 2026-12-22 | Initial contract, `Approved` | the `test(products)` commit |
 | 2026-12-25 | Sale (`updateProductSale`, `finalPrice`, `discountPercent`, `onSale`), prices in whole VND | the `test(products)` sale commit |
+| 2026-12-25 | `averageRating` and `reviewCount` from reviews | the `test(reviews)` commit |

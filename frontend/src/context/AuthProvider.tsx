@@ -30,7 +30,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => {
       await authApi.logout()
-      queryClient.removeQueries({ queryKey: ['orders'] }) // never show one user's orders to the next
+      // Never show one user's data to the next.
+      queryClient.removeQueries({ queryKey: ['orders'] })
+      queryClient.removeQueries({ queryKey: ['reviews'] })
     },
   }
 

@@ -1,3 +1,5 @@
+using ShopLaptop.Core.Reviews;
+
 namespace ShopLaptop.Core.Catalog;
 
 // docs/domain-model.md#entities. Never hard-deleted: IsActive = false hides it (business rule 6).
@@ -28,6 +30,7 @@ public class Product
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public List<ProductImage> Images { get; set; } = [];
+    public List<Review> Reviews { get; set; } = [];
 
     // Concurrency token, mapped to Postgres xmin.
     public uint Version { get; set; }

@@ -6,9 +6,11 @@ import { ErrorState } from '../../components/ErrorState'
 import { LoadingState } from '../../components/LoadingState'
 import { PriceTag } from '../../components/PriceTag'
 import { SaleBadge } from '../../components/SaleBadge'
+import { StarRating } from '../../components/StarRating'
 import { StockBadge } from '../../components/StockBadge'
 import { useProduct } from '../../hooks/useProducts'
 import { ApiError } from '../../api/client'
+import { ReviewSection } from './reviews/ReviewSection'
 import { ProductGallery } from './ProductGallery'
 import { SpecTable } from './SpecTable'
 
@@ -40,6 +42,11 @@ export function ProductDetailPage() {
         <div className="flex flex-col gap-4">
           <p className="text-sm font-medium uppercase tracking-wide text-ink-muted">{p.brand.name}</p>
           <h1 className="text-3xl font-bold leading-tight">{p.name}</h1>
+          {p.averageRating !== null && (
+            <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-primary hover:underline">
+              <StarRating value={p.averageRating} /> {p.averageRating} ({p.reviewCount} {p.reviewCount === 1 ? 'review' : 'reviews'})
+            </a>
+          )}
           <div className="flex items-center gap-4">
             <PriceTag value={p.finalPrice} regular={p.price} size="lg" />
             <SaleBadge percent={p.discountPercent} />
@@ -52,6 +59,7 @@ export function ProductDetailPage() {
           </div>
         </div>
       </div>
+      <ReviewSection key={p.id} productId={p.id} />
     </article>
   )
 }
