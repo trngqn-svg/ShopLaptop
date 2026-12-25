@@ -1,5 +1,9 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ShopLaptop.Core.Catalog;
+using ShopLaptop.Core.Common;
+using ShopLaptop.Core.Favorites;
 
 namespace ShopLaptop.Api.Controllers;
 
@@ -7,14 +11,25 @@ namespace ShopLaptop.Api.Controllers;
 [ApiController]
 [Route("api/favorites")]
 [Authorize]
-public class FavoritesController : ControllerBase
+public class FavoritesController(IFavoriteService service) : ControllerBase
 {
+    private string UserId => User.FindFirstValue("sub")!;
+
     [HttpGet]
-    public IActionResult List() => StatusCode(501);
+    public Task<PagedResult<ProductSummaryDto>> List(int page = 1, int pageSize = 20, CancellationToken ct = default)
+        => service.ListAsync(UserId, new PageQuery(page, pageSize), ct);
 
     [HttpPut("{productId:int}")]
-    public IActionResult Add(int productId) => StatusCode(501);
+    public async Task<IActionResult> Add(int productId, CancellationToken ct)
+    {
+        await service.AddAsync(UserId, productId, ct);
+        return NoContent();
+    }
 
     [HttpDelete("{productId:int}")]
-    public IActionResult Remove(int productId) => StatusCode(501);
+    public async Task<IActionResult> Remove(int productId, CancellationToken ct)
+    {
+        await service.RemoveAsync(UserId, productId, ct);
+        return NoContent();
+    }
 }
