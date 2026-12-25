@@ -79,13 +79,8 @@ export function useForm<T extends Values>({ initial, validate, send }: Options<T
     }
   }
 
-  const reset = () => {
-    setValues(initial)
-    setFlagged([])
-  }
-
   // Everything a <FormField> needs for one field.
   const field = (name: keyof T & string) => ({ name, value: values[name], error: errorOf(name), onChange, onBlur, required: true })
 
-  return { values, field, reset, failure, busy, form: { ref: formRef, onSubmit, noValidate: true } }
+  return { values, field, failure, busy, form: { ref: formRef, onSubmit, noValidate: true } }
 }

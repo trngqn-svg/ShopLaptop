@@ -31,34 +31,30 @@ export function AvatarEditor({ user }: { user: UserDto }) {
     },
     onError,
   })
-  const busy = upload.isPending || remove.isPending
 
   return (
     <div className="flex items-center gap-4">
       <Avatar name={user.fullName} src={user.avatar} size="lg" />
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = '' // so choosing the same file again still fires
-              if (file) upload.mutate(file)
-            }}
-          />
-          <Button variant="secondary" loading={upload.isPending} disabled={remove.isPending} onClick={() => inputRef.current?.click()}>
-            {user.avatar ? 'Change picture' : 'Upload picture'}
+      <div className="flex flex-wrap gap-2">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = '' // so choosing the same file again still fires
+            if (file) upload.mutate(file)
+          }}
+        />
+        <Button variant="secondary" loading={upload.isPending} disabled={remove.isPending} onClick={() => inputRef.current?.click()}>
+          {user.avatar ? 'Change picture' : 'Upload picture'}
+        </Button>
+        {user.avatar && (
+          <Button variant="dangerGhost" loading={remove.isPending} disabled={upload.isPending} onClick={() => remove.mutate()}>
+            Remove
           </Button>
-          {user.avatar && (
-            <Button variant="dangerGhost" loading={remove.isPending} disabled={upload.isPending} onClick={() => remove.mutate()}>
-              Remove
-            </Button>
-          )}
-        </div>
-        <p className="text-xs text-ink-muted" aria-live="polite">{busy ? 'Saving…' : 'We use the middle of the picture, cropped to a square.'}</p>
+        )}
       </div>
     </div>
   )
