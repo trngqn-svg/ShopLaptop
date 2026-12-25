@@ -9,12 +9,14 @@ using Microsoft.IdentityModel.Tokens;
 using ShopLaptop.Api;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
+using ShopLaptop.Core.Chat;
 using ShopLaptop.Core.Exceptions;
 using ShopLaptop.Core.Favorites;
 using ShopLaptop.Core.Orders;
 using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Auth;
 using ShopLaptop.Infrastructure.Catalog;
+using ShopLaptop.Infrastructure.Chat;
 using ShopLaptop.Infrastructure.Data;
 using ShopLaptop.Infrastructure.Favorites;
 using ShopLaptop.Infrastructure.Identity;
@@ -65,6 +67,12 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IFavoriteService, FavoriteService>();
 
+builder.Services.Configure<ChatOptions>(builder.Configuration.GetSection("Chat"));
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
+builder.Services.AddSingleton<ChatDailyLimit>();
+builder.Services.AddHttpClient<IChatModel, GeminiChatModel>();
+builder.Services.AddScoped<IChatService, ChatService>();
+
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
     // Domain exceptions carry a message meant for the client; anything else stays a bare 500.
@@ -74,6 +82,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     if (error is InsufficientStockException stock) ctx.ProblemDetails.Extensions["productIds"] = stock.ProductIds;
     if (error is PricesChangedException prices) ctx.ProblemDetails.Extensions["total"] = prices.Total;
     if (error is ReviewNotAllowedException review) ctx.ProblemDetails.Extensions["reasonCode"] = review.ReasonCode.ToString();
+    if (error is ChatLimitException limit) ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(limit.RetryAfter.TotalSeconds)).ToString();
 });
 
 // Validation error keys use the JSON (camelCase) names: errors.email, not errors.Email.
@@ -90,6 +99,8 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         UnauthorizedException => StatusCodes.Status401Unauthorized,
         ConflictException or InsufficientStockException or PricesChangedException or ReviewNotAllowedException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
         ValidationException => StatusCodes.Status400BadRequest,
+        ChatLimitException => StatusCodes.Status429TooManyRequests,
+        ChatUnavailableException => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError,
     },
 });
