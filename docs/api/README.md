@@ -43,3 +43,4 @@ Every endpoint goes through these steps, in order:
 | Orders | [orders.md](orders.md) | `Approved` |
 | Reviews | [reviews.md](reviews.md) | `Approved` |
 | Favorites | [favorites.md](favorites.md) | `Approved` |
+| Chat | [chat.md](chat.md) | `Approved` |

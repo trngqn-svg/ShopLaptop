@@ -41,3 +41,9 @@ Format: **context → decision → consequences**.
 - **Context:** A sale can be switched by hand and can also start and end by itself.
 - **Decision:** `Product` stores the sale settings. `finalPrice` is computed in each query from those settings and the current UTC time. `OrderItem.UnitPrice` stores what was actually charged.
 - **Consequences:** No background job is needed to start or end a sale. Filtering and sorting by price use an expression, which a plain index on `Price` does not cover; that is fine at this catalogue size.
+
+## ADR-008: The shopping assistant runs in the .NET backend and uses Gemini's free tier
+- **Context:** A chat box should suggest laptops. The project is a course demo with no budget for an AI service.
+- **Decision:** `POST /api/chat` lives in the existing API. The model finds products only through a read-only search on `IProductService`, behind the `IChatModel` interface. The provider is Google Gemini on the free tier. See [api/chat.md](api/chat.md).
+- **Why not a separate Python service:** it would repeat the price and visibility rules, and add a second app to deploy. **Why no vector search:** the catalogue is small and structured, so SQL filters are more exact.
+- **Consequences:** Google may use and review the messages, so no user data is sent and the UI says so. The free quota is shared by all visitors; when it runs out only the chat stops working. Google's terms (18+, no free tier in the EEA, Switzerland and the UK) must be checked again before a real launch.

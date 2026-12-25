@@ -21,6 +21,7 @@ In scope:
 - Sale prices: an Admin turns a product's sale on or off, with an optional start and end time
 - Reviews: 1–5 stars and a comment, only from users with a `Delivered` order containing that product. One per user and product, editable and deletable by its author, labelled "Verified purchase" and "Edited". Admins can hide a review with a reason and restore it, but never edit its content; authors can ask for a recheck
 - Favorites: a logged-in user's private list of saved products, up to 100
+- Shopping assistant: a chat box, open to guests, that suggests laptops from the catalogue. Read-only, no saved history, limited messages per day
 - Admin: CRUD for products, brands, categories; update stock; update order status
 - Auth: register, login, logout, refresh token
 
