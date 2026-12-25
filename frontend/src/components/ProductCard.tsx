@@ -5,6 +5,7 @@ import { AddToCart } from './AddToCart'
 import { PriceTag } from './PriceTag'
 import { ProductImage } from './ProductImage'
 import { SaleBadge } from './SaleBadge'
+import { StarRating } from './StarRating'
 import { StockBadge } from './StockBadge'
 
 interface Props {
@@ -30,6 +31,12 @@ export function ProductCard({ product }: Props) {
         <ul aria-label="Specs" className="flex flex-wrap gap-1.5 text-sm text-ink-muted">
           {specs.map((spec) => <li key={spec} className="rounded-control bg-canvas px-2 py-0.5">{spec}</li>)}
         </ul>
+        {product.averageRating !== null && (
+          <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+            <StarRating value={product.averageRating} />
+            <span>({product.reviewCount}<span className="sr-only"> reviews</span>)</span>
+          </p>
+        )}
         <div className="mt-auto flex items-end justify-between pt-2">
           <PriceTag value={product.finalPrice} regular={product.price} />
           <StockBadge stock={product.stock} />

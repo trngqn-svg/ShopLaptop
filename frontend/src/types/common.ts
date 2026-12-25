@@ -15,4 +15,5 @@ export interface ProblemDetails {
   errors?: Record<string, string[]>
   productIds?: number[]
   total?: number
+  reasonCode?: string
 }

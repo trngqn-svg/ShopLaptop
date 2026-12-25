@@ -5,6 +5,7 @@ const tabs = [
   { to: '/admin/brands', label: 'Brands' },
   { to: '/admin/categories', label: 'Categories' },
   { to: '/admin/orders', label: 'Orders' },
+  { to: '/admin/reviews', label: 'Reviews' },
 ]
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>

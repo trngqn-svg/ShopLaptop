@@ -11,6 +11,7 @@ import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
 import { AdminProductsPage } from './pages/admin/products/AdminProductsPage'
 import { ProductFormPage } from './pages/admin/products/ProductFormPage'
+import { AdminReviewsPage } from './pages/admin/reviews/AdminReviewsPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { CartPage } from './pages/cart/CartPage'
@@ -54,6 +55,7 @@ const router = createBrowserRouter([
           { path: 'brands', element: <AdminBrandsPage /> },
           { path: 'categories', element: <AdminCategoriesPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },
+          { path: 'reviews', element: <AdminReviewsPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
