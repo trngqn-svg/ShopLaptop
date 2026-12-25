@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
+using ShopLaptop.Core.Favorites;
 using ShopLaptop.Core.Orders;
 using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Identity;
@@ -19,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<ReviewModeration> ReviewModerations => Set<ReviewModeration>();
+    public DbSet<Favorite> Favorites => Set<Favorite>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -97,6 +99,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(m => m.Reason).HasMaxLength(ReviewRules.MaxReasonLength);
             e.HasOne<Review>().WithMany().HasForeignKey(m => m.ReviewId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<AppUser>().WithMany().HasForeignKey(m => m.ActorId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Favorite>(e =>
+        {
+            e.HasKey(f => new { f.UserId, f.ProductId });
+            e.HasOne(f => f.Product).WithMany().HasForeignKey(f => f.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

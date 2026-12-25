@@ -3,6 +3,7 @@ import { AddToCart } from '../../components/AddToCart'
 import { buttonClass } from '../../components/buttonClass'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
+import { FavoriteButton } from '../../components/FavoriteButton'
 import { LoadingState } from '../../components/LoadingState'
 import { PriceTag } from '../../components/PriceTag'
 import { SaleBadge } from '../../components/SaleBadge'
@@ -41,7 +42,10 @@ export function ProductDetailPage() {
         <ProductGallery name={p.name} imageUrls={p.imageUrls} />
         <div className="flex flex-col gap-4">
           <p className="text-sm font-medium uppercase tracking-wide text-ink-muted">{p.brand.name}</p>
-          <h1 className="text-3xl font-bold leading-tight">{p.name}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-3xl font-bold leading-tight">{p.name}</h1>
+            <FavoriteButton key={p.id} product={p} />
+          </div>
           {p.averageRating !== null && (
             <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-primary hover:underline">
               <StarRating value={p.averageRating} /> {p.averageRating} ({p.reviewCount} {p.reviewCount === 1 ? 'review' : 'reviews'})

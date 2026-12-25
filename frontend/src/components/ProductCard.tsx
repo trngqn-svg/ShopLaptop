@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { formatStorage } from '../lib/format'
 import type { ProductSummaryDto } from '../types/catalog'
 import { AddToCart } from './AddToCart'
+import { FavoriteButton } from './FavoriteButton'
 import { PriceTag } from './PriceTag'
 import { ProductImage } from './ProductImage'
 import { SaleBadge } from './SaleBadge'
@@ -19,6 +20,10 @@ export function ProductCard({ product }: Props) {
       <ProductImage src={product.thumbnailUrl} alt={product.name} className="aspect-4/3 w-full" />
       <div className="absolute left-3 top-3">
         <SaleBadge percent={product.discountPercent} />
+      </div>
+      {/* Above the link that covers the card. */}
+      <div className="absolute right-3 top-3 z-10">
+        <FavoriteButton product={product} />
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-sm text-ink-muted">{product.brand.name} · {product.category.name}</p>

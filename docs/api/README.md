@@ -42,3 +42,4 @@ Every endpoint goes through these steps, in order:
 | Products | [products.md](products.md) | `Approved` |
 | Orders | [orders.md](orders.md) | `Approved` |
 | Reviews | [reviews.md](reviews.md) | `Approved` |
+| Favorites | [favorites.md](favorites.md) | `Approved` |

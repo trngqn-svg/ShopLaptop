@@ -10,11 +10,13 @@ using ShopLaptop.Api;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Exceptions;
+using ShopLaptop.Core.Favorites;
 using ShopLaptop.Core.Orders;
 using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Auth;
 using ShopLaptop.Infrastructure.Catalog;
 using ShopLaptop.Infrastructure.Data;
+using ShopLaptop.Infrastructure.Favorites;
 using ShopLaptop.Infrastructure.Identity;
 using ShopLaptop.Infrastructure.Orders;
 using ShopLaptop.Infrastructure.Reviews;
@@ -61,6 +63,7 @@ builder.Services.AddScoped<INamedEntityService<CategoryDto>>(sp => new NamedEnti
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IFavoriteService, FavoriteService>();
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {

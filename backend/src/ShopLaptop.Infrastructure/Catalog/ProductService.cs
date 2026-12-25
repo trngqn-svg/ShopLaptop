@@ -12,7 +12,7 @@ namespace ShopLaptop.Infrastructure.Catalog;
 // docs/api/products.md.
 public sealed class ProductService(AppDbContext db) : IProductService
 {
-    private static readonly Expression<Func<PricedProduct, ProductSummaryDto>> ToSummary = x => new ProductSummaryDto(
+    internal static readonly Expression<Func<PricedProduct, ProductSummaryDto>> ToSummary = x => new ProductSummaryDto(
         x.Product.Id, x.Product.Sku, x.Product.Name, x.Product.Slug, x.Product.Price, x.FinalPrice,
         x.OnSale ? (int?)Math.Floor((x.Product.Price - x.FinalPrice) * 100 / x.Product.Price) : null,
         ReviewRules.RoundAverage(x.Product.Reviews.Where(r => !r.IsHidden && r.DeletedAt == null).Average(r => (decimal?)r.Rating)),
