@@ -305,4 +305,20 @@ public class ListProductsTests(ApiFactory factory) : ProductTestBase(factory)
         Assert.Equal([active.Id], page.Items.Select(p => p.Id));
         Assert.Equal(1, page.TotalCount);
     }
+
+    [Fact]
+    public async Task PRD_LIST_29_sorts_by_discount_percentage_with_regular_prices_last()
+    {
+        var regular = await CreateAsync();
+        var tenPercent = await CreateAsync(("price", 10000m));
+        var half = await CreateAsync(("price", 1000m));
+        var disabled = await CreateAsync(("price", 1000m));
+        await SetSaleAsync(tenPercent.Id, 9000m);
+        await SetSaleAsync(half.Id, 500m);
+        await SetSaleAsync(disabled.Id, 100m, isEnabled: false);
+
+        var page = await ListAsync("?sort=discount_desc");
+
+        Assert.Equal([half.Id, tenPercent.Id, regular.Id, disabled.Id], page.Items.Select(p => p.Id));
+    }
 }

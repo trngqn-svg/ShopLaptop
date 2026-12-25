@@ -49,7 +49,7 @@ export interface ProductDto extends ProductSummaryDto {
   updatedAt: string
 }
 
-export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc'
+export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc' | 'discount_desc'
 
 // Query parameters of listProducts.
 export interface ProductQuery {

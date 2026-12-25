@@ -1,4 +1,4 @@
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowUpNarrowWide, Sparkles } from 'lucide-react'
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowUpNarrowWide, BadgePercent, Sparkles } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
@@ -15,6 +15,7 @@ import { useProductFilters } from './useProductFilters'
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest', icon: Sparkles },
+  { value: 'discount_desc', label: 'Sale: biggest discount', icon: BadgePercent },
   { value: 'price_asc', label: 'Price: low to high', icon: ArrowUpNarrowWide },
   { value: 'price_desc', label: 'Price: high to low', icon: ArrowDownWideNarrow },
   { value: 'name_asc', label: 'Name: A to Z', icon: ArrowDownAZ },

@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router'
 import type { ProductQuery, ProductSort } from '../../types/catalog'
 
 export const PAGE_SIZE = 12
-const SORTS: ProductSort[] = ['newest', 'price_asc', 'price_desc', 'name_asc']
+const SORTS: ProductSort[] = ['newest', 'price_asc', 'price_desc', 'name_asc', 'discount_desc']
 
 const numbers = (params: URLSearchParams, key: string) =>
   params.getAll(key).map(Number).filter((n) => Number.isInteger(n) && n > 0)

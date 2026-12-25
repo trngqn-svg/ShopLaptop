@@ -168,11 +168,11 @@ parameters:
   - { name: gpu,             in: query, schema: { type: array, items: { type: string, maxLength: 100 } }, explode: true, description: "?gpu=RTX 4060&gpu=RTX 4070. Each value is trimmed and matches as a case-insensitive substring of gpu. Blank values are ignored. Products with gpu = null never match" }
   - { name: ramGb,           in: query, schema: { type: array, items: { type: integer } }, explode: true }
   - { name: storageGb,       in: query, schema: { type: array, items: { type: integer } }, explode: true }
-  - { name: sort,            in: query, schema: { type: string, enum: [newest, price_asc, price_desc, name_asc], default: newest } }
+  - { name: sort,            in: query, schema: { type: string, enum: [newest, price_asc, price_desc, name_asc, discount_desc], default: newest } }
   - { name: includeInactive, in: query, schema: { type: boolean, default: false } }
 ```
 
-Sort: `newest` = `createdAt` descending; `price_asc` / `price_desc` = `finalPrice`; `name_asc` = `name` case-insensitive. Ties are always broken by `id` ascending.
+Sort: `newest` = `createdAt` descending; `price_asc` / `price_desc` = `finalPrice`; `name_asc` = `name` case-insensitive; `discount_desc` = the exact (unrounded) discount percentage descending, where a product without an active sale counts as 0, so it comes after every product on sale. Ties are always broken by `id` ascending.
 Unknown brand or category ids simply match nothing (not 400).
 
 **Responses**
@@ -216,6 +216,7 @@ Unknown brand or category ids simply match nothing (not 400).
 | PRD-LIST-26 | the same setup | GET `?sort=price_asc`, then `?sort=price_desc` | P1, P2; then P2, P1 |
 | PRD-LIST-27 | products with: an active sale, no sale, a disabled sale, a sale starting tomorrow, a sale that ended yesterday | GET `?onSale=true` | 200, only the active one, `totalCount` = 1 |
 | PRD-LIST-28 | P1 with visible ratings 5, 4, 4, a hidden 1 and a deleted 1; P2 with no reviews | GET with no token | P1: `averageRating` = 4.3, `reviewCount` = 3. P2: `averageRating` = `null`, `reviewCount` = 0 |
+| PRD-LIST-29 | created in order: P1 with no sale, P2 on sale 10000 → 9000, P3 on sale 1000 → 500, P4 with a disabled sale 1000 → 100 | GET `?sort=discount_desc` | 200, order P3, P2, P1, P4 |
 
 ---
 

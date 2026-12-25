@@ -64,6 +64,7 @@ public sealed class ProductService(AppDbContext db) : IProductService
             "price_asc" => priced.OrderBy(x => x.FinalPrice),
             "price_desc" => priced.OrderByDescending(x => x.FinalPrice),
             "name_asc" => priced.OrderBy(x => x.Product.Name.ToLower()),
+            "discount_desc" => priced.OrderByDescending(x => (x.Product.Price - x.FinalPrice) / x.Product.Price),
             _ => priced.OrderByDescending(x => x.Product.CreatedAt),
         };
         var items = await sorted.ThenBy(x => x.Product.Id)
