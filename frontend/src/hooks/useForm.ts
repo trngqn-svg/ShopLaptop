@@ -1,9 +1,9 @@
 import { useRef, useState, type ChangeEvent, type FocusEvent, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { ApiError } from '../../api/client'
-import { fieldErrors } from '../../lib/problem'
+import { ApiError } from '../api/client'
+import { fieldErrors } from '../lib/problem'
 
-type Values = Record<string, string> & { password: string }
+type Values = Record<string, string>
 type Errors<T> = Partial<Record<keyof T, string>>
 
 interface Options<T> {
@@ -12,9 +12,9 @@ interface Options<T> {
   send: (values: T) => Promise<void>
 }
 
-// State of the login and register forms. A field is checked when the user leaves it or submits; once it has
+// State of a form of text fields. A field is checked when the user leaves it or submits; once it has
 // failed it is re-checked on every change. `failure` is an error that belongs to no field.
-export function useAuthForm<T extends Values>({ initial, validate, send }: Options<T>) {
+export function useForm<T extends Values>({ initial, validate, send }: Options<T>) {
   const formRef = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState(initial)
   const [flagged, setFlagged] = useState<(keyof T)[]>([])
@@ -63,7 +63,7 @@ export function useAuthForm<T extends Values>({ initial, validate, send }: Optio
     } catch (error) {
       const fields = fieldErrors(error) as Errors<T>
       const firstRefused = names.find((name) => fields[name])
-      const wrongCredentials = error instanceof ApiError && error.status === 401
+      const wrongCredentials = 'password' in initial && error instanceof ApiError && error.status === 401
       flushSync(() => {
         if (firstRefused) setServerErrors(fields)
         else setFailure(error)
@@ -79,8 +79,13 @@ export function useAuthForm<T extends Values>({ initial, validate, send }: Optio
     }
   }
 
+  const reset = () => {
+    setValues(initial)
+    setFlagged([])
+  }
+
   // Everything a <FormField> needs for one field.
   const field = (name: keyof T & string) => ({ name, value: values[name], error: errorOf(name), onChange, onBlur, required: true })
 
-  return { values, field, failure, busy, form: { ref: formRef, onSubmit, noValidate: true } }
+  return { values, field, reset, failure, busy, form: { ref: formRef, onSubmit, noValidate: true } }
 }

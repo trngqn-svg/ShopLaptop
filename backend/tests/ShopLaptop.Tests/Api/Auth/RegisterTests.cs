@@ -139,4 +139,14 @@ public class RegisterTests(ApiFactory factory) : ApiTestBase(factory)
         foreach (var field in fields)
             Assert.True(problem!.Errors.ContainsKey(field), $"errors.{field} missing; got: {string.Join(", ", problem.Errors.Keys)}");
     }
+
+    [Fact]
+    public async Task AUTH_REGISTER_09_new_user_has_null_phone_and_avatar()
+    {
+        var response = await Client.RegisterAsync(AuthApi.RegisterBody());
+
+        var user = (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("user");
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, user.GetProperty("phoneNumber").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, user.GetProperty("avatar").ValueKind);
+    }
 }

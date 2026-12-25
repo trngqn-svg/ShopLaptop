@@ -1,5 +1,5 @@
 import { Circle, CircleCheck } from 'lucide-react'
-import { PASSWORD_RULES } from './authRules'
+import { PASSWORD_RULES } from '../lib/authRules'
 
 interface Props {
   id: string

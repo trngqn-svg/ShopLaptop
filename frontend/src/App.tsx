@@ -20,6 +20,7 @@ import { FavoritesPage } from './pages/favorites/FavoritesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { MyOrdersPage } from './pages/orders/MyOrdersPage'
 import { OrderDetailPage } from './pages/orders/OrderDetailPage'
+import { ProfilePage } from './pages/profile/ProfilePage'
 import { ProductDetailPage } from './pages/products/ProductDetailPage'
 import { ProductListPage } from './pages/products/ProductListPage'
 
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
       { path: 'register', element: <RegisterPage /> },
       { path: 'checkout', element: <RequireAuth><CheckoutPage /></RequireAuth> },
       { path: 'favorites', element: <RequireAuth><FavoritesPage /></RequireAuth> },
+      { path: 'profile', element: <RequireAuth><ProfilePage /></RequireAuth> },
       { path: 'orders', element: <RequireAuth><MyOrdersPage /></RequireAuth> },
       { path: 'orders/:id', element: <RequireAuth><OrderDetailPage /></RequireAuth> },
       {

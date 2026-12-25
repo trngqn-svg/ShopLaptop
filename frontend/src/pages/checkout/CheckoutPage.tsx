@@ -29,7 +29,7 @@ export function CheckoutPage() {
       )}
       {checkout.otherError && <ErrorState title="The order could not be placed" message={checkout.otherError} />}
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <ShippingForm defaultName={user?.fullName ?? ''} errors={checkout.shippingErrors} busy={checkout.isPlacing} onSubmit={checkout.placeOrder} />
+        <ShippingForm defaultName={user?.fullName ?? ''} defaultPhone={user?.phoneNumber ?? ''} errors={checkout.shippingErrors} busy={checkout.isPlacing} onSubmit={checkout.placeOrder} />
         <aside aria-label="Order summary" className="flex h-fit flex-col gap-3 rounded-card bg-surface p-6 shadow-card">
           <h2 className="text-lg font-semibold">Your order</h2>
           <ul className="flex flex-col gap-2 text-sm">

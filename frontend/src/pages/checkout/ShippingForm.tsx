@@ -5,13 +5,14 @@ import type { ShippingInfo } from './useCheckout'
 
 interface Props {
   defaultName: string
+  defaultPhone: string
   errors: Partial<Record<keyof ShippingInfo, string>>
   busy: boolean
   onSubmit: (shipping: ShippingInfo) => void
 }
 
-export function ShippingForm({ defaultName, errors, busy, onSubmit }: Props) {
-  const [form, setForm] = useState<ShippingInfo>({ shippingName: defaultName, shippingPhone: '', shippingAddress: '' })
+export function ShippingForm({ defaultName, defaultPhone, errors, busy, onSubmit }: Props) {
+  const [form, setForm] = useState<ShippingInfo>({ shippingName: defaultName, shippingPhone: defaultPhone, shippingAddress: '' })
   const set = (key: keyof ShippingInfo) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
 
   const submit = (e: FormEvent) => {

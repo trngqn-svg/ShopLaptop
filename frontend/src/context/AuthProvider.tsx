@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     user,
     status,
+    updateUser: setUser,
     login: async (body: Parameters<typeof authApi.login>[0]) => {
       await authApi.login(body)
     },

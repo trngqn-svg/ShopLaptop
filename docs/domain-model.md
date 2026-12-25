@@ -7,6 +7,7 @@ Brand 1──* Product *──1 Category
 Product 1──* ProductImage
 User 1──* Order 1──* OrderItem *──1 Product
 User 1──* RefreshToken
+User 1──0..1 UserAvatar
 User 1──* Review *──1 Product
 Review 1──* ReviewModeration
 User 1──* Favorite *──1 Product
@@ -42,6 +43,8 @@ User 1──* Favorite *──1 Product
 **ProductImage**: `Id`, `ProductId`, `Url`, `SortOrder`. The first image by `SortOrder` is the thumbnail.
 
 **User**: `AppUser : IdentityUser` (in Infrastructure) adds `FullName` (≤200). Core entities refer to a user by `string UserId` only.
+
+**UserAvatar** (table `UserAvatars`): `UserId` (PK and FK, cascade delete), `Image` (JPEG bytes, ≤ 64 KB). Kept out of `AppUser` so that reading users does not read pictures.
 
 **RefreshToken** (table `RefreshTokens`): `Id` (int), `UserId` (FK, cascade delete), `TokenHash` (SHA-256 of the raw token, lowercase hex, unique), `CreatedAt`, `ExpiresAt` (created + 7 days), `RevokedAt` (UTC, null while active), `ReplacedById` (the token it was rotated into, nullable). The raw token is never stored. Active = not revoked and not expired. `Email`, `PhoneNumber` and the password hash come from Identity. Email is the login name and is unique.
 
