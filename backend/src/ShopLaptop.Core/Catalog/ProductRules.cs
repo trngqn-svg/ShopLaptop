@@ -10,7 +10,7 @@ public static class ProductRules
     public const int MaxImages = 10;
     public const int MaxImageUrlLength = 500;
     public const int MaxSearchLength = 100;
-    public static readonly string[] Sorts = ["newest", "price_asc", "price_desc", "name_asc"];
+    public static readonly string[] Sorts = ["newest", "price_asc", "price_desc", "name_asc", "discount_desc"];
 
     public sealed record Clean(
         string Sku, string Name, string Slug, string? Description, decimal Price, int Stock, int BrandId, int CategoryId,
