@@ -1,62 +1,58 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, ShoppingCart } from 'lucide-react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { ShoppingCart } from 'lucide-react'
 import { MAX_QUANTITY } from '../context/cartContext'
 import { useAddToCart } from '../hooks/useAddToCart'
 import { useCart } from '../hooks/useCart'
 import type { ProductSummaryDto } from '../types/catalog'
 import { Button } from './Button'
-import { buttonClass } from './buttonClass'
 import { QuantityInput } from './QuantityInput'
+import { ViewCartLink } from './ViewCartLink'
 
 interface Props {
   product: ProductSummaryDto
-  // Product cards: one unit, no quantity input, and a link to the cart for as long as the product is in it.
-  compact?: boolean
 }
 
-export function AddToCart({ product, compact = false }: Props) {
+// Product page: choose a quantity and add it, also when some units are in the cart already.
+export function AddToCart({ product }: Props) {
   const { lines } = useCart()
   const { addToCart, isAdding, isAdded } = useAddToCart(product.id)
-  const [quantity, setQuantity] = useState(1)
-  const linkRef = useRef<HTMLAnchorElement>(null)
-  const soldOut = product.stock === 0
-  const showLink = compact && lines.some((l) => l.productId === product.id)
-  const Icon = isAdded ? Check : ShoppingCart
+  const [chosen, setChosen] = useState(1)
 
-  // The link replaces the button that was just pressed, so keyboard focus moves to it instead of getting lost.
-  const justAdded = showLink && (isAdding || isAdded)
-  useLayoutEffect(() => {
-    if (justAdded && document.activeElement === document.body) linkRef.current?.focus({ preventScroll: true })
-  }, [justAdded])
+  const inCart = lines.find((l) => l.productId === product.id)?.quantity ?? 0
+  const left = Math.min(product.stock, MAX_QUANTITY) - inCart
+  const quantity = Math.min(chosen, left)
 
-  if (showLink)
-    return (
-      <Link ref={linkRef} to="/cart" className={`${buttonClass('success')} w-full`}>
-        <Check aria-hidden="true" className="size-4" />
-        View cart<span className="sr-only">: {product.name} is in your cart</span>
-      </Link>
-    )
-
-  if (soldOut && !compact) return <p className="text-sm text-ink-muted">This laptop is out of stock right now.</p>
+  const status = () => {
+    if (product.stock === 0) return 'This laptop is out of stock right now.'
+    if (inCart === 0) return null
+    if (left > 0) return `${inCart} in your cart`
+    return product.stock > MAX_QUANTITY
+      ? `You have ${inCart} in your cart, the most one order can hold.`
+      : `You have all available units in your cart (${inCart}).`
+  }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      {!compact && (
-        <QuantityInput id="add-quantity" label="Quantity" value={quantity} max={Math.min(product.stock, MAX_QUANTITY)} onChange={setQuantity} />
-      )}
-      {/* Wide enough for the longest label, so the button keeps its size in every state. */}
-      <Button
-        variant={isAdded ? 'success' : 'primary'}
-        disabled={soldOut}
-        loading={isAdding}
-        className={compact ? 'w-full' : 'min-w-40'}
-        onClick={() => addToCart(quantity)}
-      >
-        {!isAdding && <Icon aria-hidden="true" className="size-4" />}
-        {isAdding ? 'Adding...' : isAdded ? 'Added to cart' : 'Add to cart'}
-        {compact && <span className="sr-only">: {product.name}</span>}
-      </Button>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-4">
+        {left > 0 && (
+          <>
+            <QuantityInput id="add-quantity" label="Quantity" value={quantity} max={left} onChange={setChosen} />
+            {/* Wide enough for every label, so the button keeps its size. */}
+            <Button
+              variant={inCart > 0 ? 'secondary' : 'primary'}
+              loading={isAdding}
+              className="min-w-36"
+              onClick={() => addToCart(quantity, () => setChosen(1))}
+            >
+              {!isAdding && <ShoppingCart aria-hidden="true" className="size-4" />}
+              {isAdding ? 'Adding...' : inCart > 0 ? 'Add more' : 'Add to cart'}
+            </Button>
+          </>
+        )}
+        {inCart > 0 && <ViewCartLink productName={product.name} takeFocus={left <= 0 && (isAdding || isAdded)} />}
+      </div>
+      {/* Below the buttons and always one line high, so nothing moves when the text appears. */}
+      <p className={`min-h-5 text-sm ${inCart > 0 && product.stock > 0 ? 'text-success' : 'text-ink-muted'}`}>{status()}</p>
     </div>
   )
 }

@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { ApiError } from '../api/client'
 import { getProduct } from '../api/products'
 import { errorMessage } from '../lib/problem'
 import { useCart } from './useCart'
 import { useToast } from './useToast'
 
-const ADDED_MS = 2000
 const MIN_LOADING_MS = 400 // a shorter spinner only flickers
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -16,7 +15,7 @@ export function useAddToCart(productId: number) {
   const { add } = useCart()
   const showToast = useToast()
   const busy = useRef(false)
-  const { mutate, reset, isPending, isSuccess, submittedAt } = useMutation({
+  const { mutate, isPending, isSuccess } = useMutation({
     networkMode: 'always', // offline must fail with a message, not wait
     mutationFn: async (quantity: number) => {
       const [product] = await Promise.all([getProduct(productId), wait(MIN_LOADING_MS)])
@@ -36,17 +35,11 @@ export function useAddToCart(productId: number) {
     },
   })
 
-  useEffect(() => {
-    if (!isSuccess) return
-    const timer = setTimeout(reset, ADDED_MS)
-    return () => clearTimeout(timer)
-  }, [isSuccess, submittedAt, reset])
-
   // isPending reaches the button a moment after the click, too late to stop a fast double click.
-  const addToCart = (quantity: number) => {
+  const addToCart = (quantity: number, onAdded?: () => void) => {
     if (busy.current) return
     busy.current = true
-    mutate(quantity)
+    mutate(quantity, { onSuccess: onAdded })
   }
 
   return { addToCart, isAdding: isPending, isAdded: isSuccess }
