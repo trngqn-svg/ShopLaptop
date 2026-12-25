@@ -29,7 +29,7 @@ export function ProductForm({ initial, isNew, errors, busy, onSubmit }: Props) {
     <form onSubmit={submit} className="grid gap-4 rounded-card bg-surface p-6 shadow-card sm:grid-cols-2" noValidate>
       <FormField id="p-name" label="Name" className="sm:col-span-2" maxLength={200} value={v.name} error={errors.name} onChange={set('name')} />
       <FormField id="p-sku" label="SKU" maxLength={50} value={v.sku} error={errors.sku} onChange={set('sku')} />
-      <FormField id="p-price" label="Price" type="number" min={0} step="0.01" value={v.price} error={errors.price} onChange={set('price')} />
+      <FormField id="p-price" label="Price (VND)" type="number" min={0} step="1" value={v.price} error={errors.price} onChange={set('price')} />
       <SelectField id="p-brand" label="Brand" layout="stacked" options={options(brands)} value={v.brandId} error={errors.brandId} onChange={set('brandId')} />
       <SelectField id="p-category" label="Category" layout="stacked" options={options(categories)} value={v.categoryId} error={errors.categoryId} onChange={set('categoryId')} />
       <FormField id="p-cpu" label="CPU" maxLength={100} value={v.cpu} error={errors.cpu} onChange={set('cpu')} />

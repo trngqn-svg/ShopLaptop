@@ -1,9 +1,8 @@
 // The one place that decides how money and specs are shown.
-// shortcut: prices are shown in USD as in the API examples; change CURRENCY/LOCALE if the shop sells in VND.
-const CURRENCY = 'USD'
+// Money is whole VND in Vietnamese format (29.741.500 ₫); dates follow the English UI.
 const LOCALE = 'en-US'
 
-const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY })
+const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export const formatPrice = (value: number) => money.format(value)
 
