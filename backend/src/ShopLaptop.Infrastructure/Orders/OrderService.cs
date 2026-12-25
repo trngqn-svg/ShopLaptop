@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopLaptop.Core.Common;
 using ShopLaptop.Core.Exceptions;
 using ShopLaptop.Core.Orders;
+using ShopLaptop.Infrastructure.Catalog;
 using ShopLaptop.Infrastructure.Data;
 
 namespace ShopLaptop.Infrastructure.Orders;
@@ -20,13 +21,26 @@ public sealed class OrderService(AppDbContext db) : IOrderService
         if (clean is null) throw new ValidationException(errors);
 
         // Prices and names come from the DB, never from the client (business rule 1).
+        var now = DateTime.UtcNow;
         var ids = clean.Lines.Select(l => l.ProductId).ToList();
         var products = await db.Products.AsNoTracking()
             .Where(p => ids.Contains(p.Id) && p.IsActive)
-            .ToDictionaryAsync(p => p.Id, p => new { p.Name, p.Price }, ct);
+            .WithFinalPrice(now)
+            .Select(x => new { x.Product.Id, x.Product.Name, x.FinalPrice })
+            .ToDictionaryAsync(p => p.Id, ct);
         foreach (var line in clean.Lines.Where(l => !products.ContainsKey(l.ProductId)))
             errors[$"items[{line.Index}].productId"] = ["Product does not exist."];
         if (errors.Count > 0) throw new ValidationException(errors);
+
+        var items = clean.Lines.Select(l => new OrderItem
+        {
+            ProductId = l.ProductId,
+            ProductName = products[l.ProductId].Name,
+            UnitPrice = products[l.ProductId].FinalPrice,
+            Quantity = l.Quantity,
+        }).ToList();
+        var total = items.Sum(i => i.UnitPrice * i.Quantity);
+        if (request.ExpectedTotal is { } expected && expected != total) throw new PricesChangedException(total);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var shortIds = new List<int>();
@@ -40,21 +54,14 @@ public sealed class OrderService(AppDbContext db) : IOrderService
         }
         if (shortIds.Count > 0) throw new InsufficientStockException(shortIds); // disposing tx rolls back
 
-        var items = clean.Lines.Select(l => new OrderItem
-        {
-            ProductId = l.ProductId,
-            ProductName = products[l.ProductId].Name,
-            UnitPrice = products[l.ProductId].Price,
-            Quantity = l.Quantity,
-        }).ToList();
         var order = new Order
         {
             UserId = userId,
             ShippingName = clean.ShippingName,
             ShippingPhone = clean.ShippingPhone,
             ShippingAddress = clean.ShippingAddress,
-            Total = items.Sum(i => i.UnitPrice * i.Quantity),
-            CreatedAt = DateTime.UtcNow,
+            Total = total,
+            CreatedAt = now,
             Items = items,
         };
         db.Orders.Add(order);

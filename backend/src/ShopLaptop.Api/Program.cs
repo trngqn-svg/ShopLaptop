@@ -66,6 +66,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     if (error is DomainException) ctx.ProblemDetails.Title = error.Message;
     if (error is ValidationException v) ctx.ProblemDetails.Extensions["errors"] = v.Errors;
     if (error is InsufficientStockException stock) ctx.ProblemDetails.Extensions["productIds"] = stock.ProductIds;
+    if (error is PricesChangedException prices) ctx.ProblemDetails.Extensions["total"] = prices.Total;
 });
 
 // Validation error keys use the JSON (camelCase) names: errors.email, not errors.Email.
@@ -80,7 +81,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     {
         NotFoundException => StatusCodes.Status404NotFound,
         UnauthorizedException => StatusCodes.Status401Unauthorized,
-        ConflictException or InsufficientStockException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
+        ConflictException or InsufficientStockException or PricesChangedException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
         ValidationException => StatusCodes.Status400BadRequest,
         _ => StatusCodes.Status500InternalServerError,
     },
