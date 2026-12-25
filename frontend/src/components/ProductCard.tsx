@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { formatStorage } from '../lib/format'
 import type { ProductSummaryDto } from '../types/catalog'
-import { AddToCart } from './AddToCart'
+import { CardAddToCart } from './CardAddToCart'
 import { FavoriteButton } from './FavoriteButton'
 import { PriceTag } from './PriceTag'
 import { ProductImage } from './ProductImage'
@@ -47,7 +47,7 @@ export function ProductCard({ product }: Props) {
           <StockBadge stock={product.stock} />
         </div>
         <div className="relative">
-          <AddToCart product={product} compact />
+          <CardAddToCart product={product} />
         </div>
       </div>
     </article>

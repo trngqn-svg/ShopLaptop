@@ -5,7 +5,6 @@ import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { AuthProvider } from './context/AuthProvider'
 import { CartProvider } from './context/CartProvider'
-import { ToastProvider } from './context/ToastProvider'
 import { AdminBrandsPage } from './pages/admin/AdminBrandsPage'
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
@@ -71,9 +70,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <CartProvider>
-          <ToastProvider>
-            <RouterProvider router={router} />
-          </ToastProvider>
+          <RouterProvider router={router} />
         </CartProvider>
       </AuthProvider>
     </QueryClientProvider>

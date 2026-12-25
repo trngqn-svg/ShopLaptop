@@ -1,44 +1,58 @@
 import { useState } from 'react'
 import { ShoppingCart } from 'lucide-react'
-import { Link } from 'react-router'
-import { MAX_LINES, MAX_QUANTITY } from '../context/cartContext'
+import { MAX_QUANTITY } from '../context/cartContext'
+import { useAddToCart } from '../hooks/useAddToCart'
 import { useCart } from '../hooks/useCart'
 import type { ProductSummaryDto } from '../types/catalog'
 import { Button } from './Button'
 import { QuantityInput } from './QuantityInput'
+import { ViewCartLink } from './ViewCartLink'
 
 interface Props {
   product: ProductSummaryDto
-  compact?: boolean // product cards: one unit per click, no quantity input
 }
 
-export function AddToCart({ product, compact = false }: Props) {
-  const { add } = useCart()
-  const [quantity, setQuantity] = useState(1)
-  const [result, setResult] = useState<'added' | 'full' | null>(null)
-  const soldOut = product.stock === 0
+// Product page: choose a quantity and add it, also when some units are in the cart already.
+export function AddToCart({ product }: Props) {
+  const { lines } = useCart()
+  const { addToCart, isAdding, isAdded } = useAddToCart(product.id)
+  const [chosen, setChosen] = useState(1)
 
-  if (soldOut && !compact) return <p className="text-sm text-ink-muted">This laptop is out of stock right now.</p>
+  const inCart = lines.find((l) => l.productId === product.id)?.quantity ?? 0
+  const left = Math.min(product.stock, MAX_QUANTITY) - inCart
+  const quantity = Math.min(chosen, left)
+
+  const status = () => {
+    if (product.stock === 0) return 'This laptop is out of stock right now.'
+    if (inCart === 0) return null
+    if (left > 0) return `${inCart} in your cart`
+    return product.stock > MAX_QUANTITY
+      ? `You have ${inCart} in your cart, the most one order can hold.`
+      : `You have all available units in your cart (${inCart}).`
+  }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-4">
-        {!compact && (
-          <QuantityInput id="add-quantity" label="Quantity" value={quantity} max={Math.min(product.stock, MAX_QUANTITY)} onChange={setQuantity} />
+        {left > 0 && (
+          <>
+            <QuantityInput id="add-quantity" label="Quantity" value={quantity} max={left} onChange={setChosen} />
+            {/* Wide enough for every label, so the button keeps its size. */}
+            <Button
+              variant={inCart > 0 ? 'secondary' : 'primary'}
+              loading={isAdding}
+              className="min-w-36"
+              onClick={() => addToCart(quantity, () => setChosen(1))}
+            >
+              {!isAdding && <ShoppingCart aria-hidden="true" className="size-4" />}
+              {isAdding ? 'Adding...' : inCart > 0 ? 'Add more' : 'Add to cart'}
+            </Button>
+          </>
         )}
-        <Button disabled={soldOut} className={compact ? 'w-full' : ''} onClick={() => setResult(add(product, quantity) ? 'added' : 'full')}>
-          <ShoppingCart aria-hidden="true" className="size-4" />
-          Add to cart{compact && <span className="sr-only">: {product.name}</span>}
-        </Button>
+        {inCart > 0 && <ViewCartLink productName={product.name} takeFocus={left <= 0 && (isAdding || isAdded)} />}
       </div>
-      <p role="status" className={`text-sm ${compact ? 'empty:hidden' : ''}`}>
-        {result === 'added' && (
-          <span className="text-success">
-            Added to your cart. <Link to="/cart" className="font-medium text-primary underline">View cart</Link>
-          </span>
-        )}
-        {result === 'full' && <span className="text-danger">Your cart already has {MAX_LINES} different laptops, the most one order can hold.</span>}
-      </p>
+      {/* Below the buttons and always one line high, so nothing moves when the text appears. */}
+      <p className={`min-h-5 text-sm ${inCart > 0 && product.stock > 0 ? 'text-success' : 'text-ink-muted'}`}>{status()}</p>
     </div>
   )
 }

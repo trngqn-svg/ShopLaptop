@@ -1,18 +1,38 @@
-import { CircleCheck, X } from 'lucide-react'
+import { CircleCheck, TriangleAlert, X } from 'lucide-react'
+import { Link } from 'react-router'
+import type { ToastContent } from '../context/toastContext'
 
 interface Props {
-  message: string | null
+  toast: ToastContent | null
   onClose: () => void
+  onHold: (held: boolean) => void // true while the pointer or keyboard focus is on the toast
 }
 
-// Success notice. The status region is always in the page, so screen readers announce a message when it appears.
-export function Toast({ message, onClose }: Props) {
+// The status region is always in the page, so screen readers announce a toast when it appears.
+// Sits under the sticky header, so it never covers the cart count.
+export function Toast({ toast, onClose, onHold }: Props) {
+  const failed = toast?.tone === 'error'
+  const Icon = failed ? TriangleAlert : CircleCheck
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-20 z-30 flex justify-center sm:left-auto sm:right-6">
-      {message && (
-        <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm shadow-card-hover transition duration-200 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none">
-          <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-success" />
-          <p className="min-w-0 break-words">{message}</p>
+    <div role="status" className="pointer-events-none fixed inset-x-4 top-32 z-30 flex justify-end sm:top-20 sm:right-6 sm:left-auto">
+      {toast && (
+        <div
+          onMouseEnter={() => onHold(true)}
+          onMouseLeave={() => onHold(false)}
+          onFocus={() => onHold(true)}
+          onBlur={() => onHold(false)}
+          className="pointer-events-auto flex w-full items-start gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm shadow-card-hover transition duration-200 starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none sm:w-80"
+        >
+          <Icon aria-hidden="true" className={`size-5 shrink-0 ${failed ? 'text-danger' : 'text-success'}`} />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{toast.title}</p>
+            {toast.detail && <p className="mt-0.5 line-clamp-2 break-words text-ink-muted">{toast.detail}</p>}
+            {toast.link && (
+              <Link to={toast.link.to} onClick={onClose} className="mt-1 inline-block rounded-control font-medium text-primary underline-offset-2 hover:underline">
+                {toast.link.label}
+              </Link>
+            )}
+          </div>
           <button type="button" aria-label="Dismiss" onClick={onClose} className="cursor-pointer rounded-control p-1 text-ink-muted transition-colors hover:text-ink">
             <X aria-hidden="true" className="size-4" />
           </button>

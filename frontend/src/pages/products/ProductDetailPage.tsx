@@ -56,7 +56,7 @@ export function ProductDetailPage() {
             <SaleBadge percent={p.discountPercent} />
             <StockBadge stock={p.stock} />
           </div>
-          <AddToCart product={p} />
+          <AddToCart key={p.id} product={p} />
           {p.description && <p className="whitespace-pre-line text-ink-muted">{p.description}</p>}
           <div className="rounded-card bg-surface p-5 shadow-card">
             <SpecTable product={p} />

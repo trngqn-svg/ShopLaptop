@@ -26,7 +26,7 @@ export function RegisterPage() {
     }),
     send: async ({ fullName, email, password }) => {
       await register({ fullName, email, password })
-      showToast('Your account is ready. Welcome to Laptopia!')
+      showToast({ title: 'Your account is ready. Welcome to Laptopia!' })
       navigate(next, { replace: true })
     },
   })

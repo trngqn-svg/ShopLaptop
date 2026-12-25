@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { ProductSummaryDto } from '../types/catalog'
 import { CartContext, MAX_LINES, MAX_QUANTITY, type CartLine } from './cartContext'
 
@@ -20,6 +20,12 @@ const snapshot = (p: ProductSummaryDto) => ({ slug: p.slug, name: p.name, price:
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(load)
 
+  // `add` runs after a request, when the `lines` it was created with may be old: two quick adds must both count.
+  const latest = useRef(lines)
+  useLayoutEffect(() => {
+    latest.current = lines
+  }, [lines])
+
   useEffect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(lines)), [lines])
 
   // Keep tabs in sync: another tab changed the cart.
@@ -30,15 +36,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const add = (product: ProductSummaryDto, quantity: number) => {
-    const existing = lines.find((l) => l.productId === product.id)
-    if (!existing && lines.length >= MAX_LINES) return false
+    const current = latest.current
+    const existing = current.find((l) => l.productId === product.id)
+    if (!existing && current.length >= MAX_LINES) return `Your cart already has ${MAX_LINES} different laptops, the most one order can hold.`
     const line: CartLine = {
       productId: product.id,
       ...snapshot(product),
       quantity: clamp((existing?.quantity ?? 0) + quantity, product.stock),
     }
-    setLines(existing ? lines.map((l) => (l.productId === product.id ? line : l)) : [...lines, line])
-    return true
+    if (existing && line.quantity <= existing.quantity) return `Your cart already has ${existing.quantity} of this laptop, the most you can order now.`
+    latest.current = existing ? current.map((l) => (l.productId === product.id ? line : l)) : [...current, line]
+    setLines(latest.current)
+    return null
   }
 
   const sync = useCallback((products: ProductSummaryDto[]) => {

@@ -1,4 +1,12 @@
 import { createContext } from 'react'
 
-// Shows a short success message. Errors belong next to what failed, not in a toast.
-export const ToastContext = createContext<((message: string) => void) | null>(null)
+export interface ToastContent {
+  title: string
+  detail?: string
+  link?: { to: string; label: string }
+  tone?: 'success' | 'error'
+}
+
+// Shows a short notice for a few seconds. Form errors belong next to the form; use the error tone only where
+// the thing that failed has no room for a message, such as a product card.
+export const ToastContext = createContext<((toast: ToastContent) => void) | null>(null)
