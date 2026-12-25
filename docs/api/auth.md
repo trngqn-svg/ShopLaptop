@@ -64,11 +64,13 @@ AuthResponse:
 
 UserDto:
   type: object
-  required: [id, email, fullName, roles]
+  required: [id, email, fullName, phoneNumber, avatar, roles]
   properties:
     id:       { type: string, example: "3f2b6c1e-8d0a-4b8e-9a51-1c2d3e4f5a6b" }
     email:    { type: string, example: "an@example.com" }
     fullName: { type: string, example: "Nguyen Van An" }
+    phoneNumber: { type: [string, "null"], description: "null until set in profile.md", example: "0901234567" }
+    avatar:   { type: [string, "null"], description: "JPEG data URL, null until set in profile.md" }
     roles:    { type: array, items: { type: string, enum: [Customer, Admin] }, example: ["Customer"] }
 ```
 
@@ -104,7 +106,7 @@ requestBody:
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIs...",
   "expiresAt": "2026-12-21T10:15:00Z",
-  "user": { "id": "3f2b6c1e-...", "email": "an@example.com", "fullName": "Nguyen Van An", "roles": ["Customer"] }
+  "user": { "id": "3f2b6c1e-...", "email": "an@example.com", "fullName": "Nguyen Van An", "phoneNumber": null, "avatar": null, "roles": ["Customer"] }
 }
 ```
 
@@ -124,6 +126,7 @@ requestBody:
 | AUTH-REGISTER-06 | an empty DB | POST with `password: "abc"` | 400, `errors.password` present, no user created |
 | AUTH-REGISTER-07 | an empty DB | POST with `fullName: "   "` | 400, `errors.fullName` present, no user created |
 | AUTH-REGISTER-08 | an empty DB | POST a valid body plus `"roles": ["Admin"]` | 200, `user.roles` = `["Customer"]`, the user is not in the `Admin` role |
+| AUTH-REGISTER-09 | an empty DB | POST a valid body | the JSON `user` has `phoneNumber` and `avatar`, both null |
 
 ---
 
@@ -229,3 +232,4 @@ Revokes the refresh token from the cookie, if there is one, and clears the cooki
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-21 | Initial contract, `Approved` | the `test(auth)` commit |
+| 2026-12-26 | `UserDto` gains `phoneNumber` and `avatar` ([profile.md](profile.md)) | the `test(profile)` commit |

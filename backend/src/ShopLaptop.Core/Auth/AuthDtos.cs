@@ -18,4 +18,4 @@ public sealed class LoginRequest
 
 public sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, UserDto User);
 
-public sealed record UserDto(string Id, string Email, string FullName, IReadOnlyList<string> Roles);
+public sealed record UserDto(string Id, string Email, string FullName, string? PhoneNumber, string? Avatar, IReadOnlyList<string> Roles);

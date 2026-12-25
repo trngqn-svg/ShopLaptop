@@ -126,7 +126,7 @@ public sealed class AuthService(AppDbContext db, UserManager<AppUser> users, IOp
         db.RefreshTokens.Add(refresh);
         await db.SaveChangesAsync(ct);
 
-        var dto = new UserDto(user.Id, user.Email!, user.FullName, roles);
+        var dto = new UserDto(user.Id, user.Email!, user.FullName, null, null, roles);
         return (new AuthResult(new AuthResponse(accessToken, accessExpires, dto), raw, refreshExpires), refresh.Id);
     }
 
