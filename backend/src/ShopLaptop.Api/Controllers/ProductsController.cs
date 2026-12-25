@@ -48,6 +48,10 @@ public class ProductsController(IProductService service) : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public Task<ProductDto> UpdateStock(int id, UpdateStockRequest request, CancellationToken ct) => service.UpdateStockAsync(id, request, ct);
 
+    [HttpPut("{id:int}/sale")]
+    [Authorize(Roles = Roles.Admin)]
+    public IActionResult UpdateSale(int id) => StatusCode(StatusCodes.Status501NotImplemented);
+
     [HttpDelete("{id:int}")]
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)

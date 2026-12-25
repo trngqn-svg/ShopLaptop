@@ -245,4 +245,64 @@ public class ListProductsTests(ApiFactory factory) : ProductTestBase(factory)
     public async Task PRD_LIST_23_gpu_over_100_characters_returns_400()
         => await RegisterTests.AssertValidationErrorAsync(
             await GetAsync(Path + $"?gpu=RTX%204060&gpu={new string('x', 101)}"), "gpu");
+
+    // P1 costs 2000 with an active sale at 900; P2 costs 1000.
+    private async Task<(int P1, int P2)> CreateSalePairAsync()
+    {
+        var p1 = await CreateAsync(("price", 2000m));
+        var p2 = await CreateAsync(("price", 1000m));
+        await SetSaleAsync(p1.Id, 900m);
+        return (p1.Id, p2.Id);
+    }
+
+    [Fact]
+    public async Task PRD_LIST_24_shows_final_price_and_discount()
+    {
+        var (p1, p2) = await CreateSalePairAsync();
+
+        var items = (await ListAsync()).Items;
+
+        var onSale = items.Single(p => p.Id == p1);
+        Assert.Equal((2000m, 900m, 55), (onSale.Price, onSale.FinalPrice, onSale.DiscountPercent));
+        var regular = items.Single(p => p.Id == p2);
+        Assert.Equal(1000m, regular.FinalPrice);
+        Assert.Null(regular.DiscountPercent);
+    }
+
+    [Fact]
+    public async Task PRD_LIST_25_price_range_uses_final_price()
+    {
+        var (p1, p2) = await CreateSalePairAsync();
+
+        Assert.Equal([p1], (await ListAsync("?maxPrice=950")).Items.Select(p => p.Id));
+        Assert.Equal([p2], (await ListAsync("?minPrice=950")).Items.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task PRD_LIST_26_price_sort_uses_final_price()
+    {
+        var (p1, p2) = await CreateSalePairAsync();
+
+        Assert.Equal([p1, p2], (await ListAsync("?sort=price_asc")).Items.Select(p => p.Id));
+        Assert.Equal([p2, p1], (await ListAsync("?sort=price_desc")).Items.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task PRD_LIST_27_on_sale_returns_active_sales_only()
+    {
+        var active = await CreateAsync();
+        await CreateAsync();
+        var disabled = await CreateAsync();
+        var upcoming = await CreateAsync();
+        var ended = await CreateAsync();
+        await SetSaleAsync(active.Id, 900m);
+        await SetSaleAsync(disabled.Id, 900m, isEnabled: false);
+        await SetSaleAsync(upcoming.Id, 900m, startsAt: DateTime.UtcNow.AddDays(1));
+        await SetSaleAsync(ended.Id, 900m, endsAt: DateTime.UtcNow.AddDays(-1));
+
+        var page = await ListAsync("?onSale=true");
+
+        Assert.Equal([active.Id], page.Items.Select(p => p.Id));
+        Assert.Equal(1, page.TotalCount);
+    }
 }

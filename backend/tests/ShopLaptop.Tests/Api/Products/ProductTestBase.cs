@@ -17,14 +17,16 @@ public abstract class ProductTestBase(ApiFactory factory) : ApiTestBase(factory)
     public const string ConflictTitle = "Product already exists.";
 
     public static readonly string[] SummaryFields =
-        ["id", "sku", "name", "slug", "price", "stock", "brand", "category", "cpu", "gpu", "ramGb", "storageGb", "screenInches", "thumbnailUrl", "isActive"];
-    public static readonly string[] DetailFields = [.. SummaryFields, "description", "imageUrls", "createdAt", "updatedAt"];
+        ["id", "sku", "name", "slug", "price", "finalPrice", "discountPercent", "stock", "brand", "category", "cpu", "gpu", "ramGb", "storageGb", "screenInches", "thumbnailUrl", "isActive"];
+    public static readonly string[] DetailFields = [.. SummaryFields, "description", "imageUrls", "sale", "createdAt", "updatedAt"];
 
     protected sealed record NamedRef(int Id, string Name, string Slug);
+    protected sealed record Sale(bool IsEnabled, decimal? SalePrice, DateTime? StartsAt, DateTime? EndsAt);
     protected sealed record Product(
         int Id, string Sku, string Name, string Slug, decimal Price, int Stock, NamedRef Brand, NamedRef Category,
         string Cpu, string? Gpu, int RamGb, int StorageGb, decimal ScreenInches, string? ThumbnailUrl, bool IsActive,
-        string? Description, List<string>? ImageUrls, DateTime? CreatedAt, DateTime? UpdatedAt);
+        string? Description, List<string>? ImageUrls, DateTime? CreatedAt, DateTime? UpdatedAt,
+        decimal FinalPrice, int? DiscountPercent, Sale? Sale);
     protected sealed record ProductPage(List<Product> Items, int Page, int PageSize, int TotalCount);
 
     private string? _adminToken;
@@ -77,6 +79,17 @@ public abstract class ProductTestBase(ApiFactory factory) : ApiTestBase(factory)
 
     protected async Task<HttpResponseMessage> PutStockAsync(int id, object body, string? token = "admin")
         => await SendAsync(HttpMethod.Put, $"{Path}/{id}/stock", await TokenAsync(token), body);
+
+    protected async Task<HttpResponseMessage> PutSaleAsync(int id, object body, string? token = "admin")
+        => await SendAsync(HttpMethod.Put, $"{Path}/{id}/sale", await TokenAsync(token), body);
+
+    protected async Task<Product> SetSaleAsync(
+        int id, decimal? salePrice, bool isEnabled = true, DateTime? startsAt = null, DateTime? endsAt = null)
+    {
+        var response = await PutSaleAsync(id, new { isEnabled, salePrice, startsAt, endsAt });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<Product>())!;
+    }
 
     protected async Task<HttpResponseMessage> DeleteAsync(int id, string? token = "admin")
         => await SendAsync(HttpMethod.Delete, $"{Path}/{id}", await TokenAsync(token));

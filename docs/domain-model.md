@@ -23,7 +23,10 @@ User 1──* RefreshToken
 | `Name` | string ≤200 | required |
 | `Slug` | string ≤260 | unique, used in URLs, generated from `Name` + `Sku` (see [products.md](api/products.md#shared-behaviour)) |
 | `Description` | text | optional |
-| `Price` | decimal(18,2) | > 0 |
+| `Price` | decimal(18,2) | regular price, whole VND, > 0 |
+| `SaleEnabled` | bool | manual on/off switch, default `false` |
+| `SalePrice` | decimal(18,2), nullable | whole VND, > 0. Required and < `Price` while `SaleEnabled` (also a DB check constraint) |
+| `SaleStartsAt`, `SaleEndsAt` | UTC timestamp, nullable | null = no limit on that side. Start < end when both are set |
 | `Stock` | int | ≥ 0 |
 | `BrandId`, `CategoryId` | int | FK, required |
 | `Cpu`, `Gpu` | string ≤100 | required / optional |
@@ -52,7 +55,7 @@ User 1──* RefreshToken
 
 ## Business rules
 
-1. **The server sets prices.** The client sends only `productId` + `quantity`. The server reads current prices from the DB.
+1. **The server sets prices.** The client sends only `productId` + `quantity`. The server reads current prices from the DB and charges the final price (rule 7).
 2. **Stock is checked atomically.** Creating an order checks every item's stock and decrements it in one transaction. If any item is short, the whole order fails with 409 and nothing changes.
 3. **Snapshots.** Order items keep the product name and price from the moment of purchase. Later product edits do not change old orders.
 4. **Status transitions** (anything else returns 409):
@@ -62,3 +65,4 @@ User 1──* RefreshToken
    - Cancelling returns the items' quantities to stock.
 5. **Ownership.** A customer can read and cancel only their own orders, and only while `Pending`. Someone else's order returns 404, not 403, so we don't reveal that it exists.
 6. **Soft delete for products.** Set `IsActive = false`. Never hard-delete a product that has order items.
+7. **Final price.** A sale is active when `SaleEnabled` and `SaleStartsAt` ≤ now (or null) and now < `SaleEndsAt` (or null). `finalPrice` = `SalePrice` while the sale is active, otherwise `Price`. It is computed when read, by the server's clock, and never stored on the product ([ADR-007](decisions.md#adr-007)).
