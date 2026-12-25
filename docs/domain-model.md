@@ -9,6 +9,7 @@ User 1──* Order 1──* OrderItem *──1 Product
 User 1──* RefreshToken
 User 1──* Review *──1 Product
 Review 1──* ReviewModeration
+User 1──* Favorite *──1 Product
 ```
 
 ## Entities
@@ -59,6 +60,8 @@ Review 1──* ReviewModeration
 
 **ReviewModeration**: append-only history. `Id`, `ReviewId` (FK), `Action` (`Hidden`, `Restored`, `RecheckRequested`, stored as string), `Reason` (≤500, nullable), `ActorId` (FK to user), `CreatedAt`.
 
+**Favorite**: `UserId` (FK) and `ProductId` (FK) together are the primary key, `CreatedAt` (UTC).
+
 ## Business rules
 
 1. **The server sets prices.** The client sends only `productId` + `quantity`. The server reads current prices from the DB and charges the final price (rule 7).
@@ -75,3 +78,4 @@ Review 1──* ReviewModeration
 8. **Reviews need a delivered purchase.** A user can review a product only if one of their own orders with status `Delivered` contains it, once per product. The author can edit it and soft-delete it, hidden or not. Writing again reuses the deleted row and keeps its moderation state.
 9. **Moderation and deletion are independent.** An Admin can only hide a review, always with a reason, or restore it, never change its content. A hidden review becomes public again only when an Admin restores it. Every moderation step is recorded in `ReviewModeration`.
 10. **Only public reviews count.** Average rating, review count and rating distribution use reviews that are neither hidden nor deleted.
+11. **Favorites are private and limited.** A user sees and changes only their own list, at most 100 active products. Hiding a product leaves it out of the list but keeps the favorite.
