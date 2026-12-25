@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { SelectHTMLAttributes } from 'react'
+import { FieldError } from './FieldError'
 
 interface Props extends SelectHTMLAttributes<HTMLSelectElement> {
   id: string
@@ -39,11 +40,7 @@ export function SelectField({ id, label, options, layout = 'inline', error, clas
           ))}
         </select>
       </div>
-      {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   )
 }

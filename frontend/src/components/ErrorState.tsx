@@ -1,4 +1,4 @@
-import { CloudOff, RotateCw } from 'lucide-react'
+import { CloudOff, RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from './Button'
 
 interface Props {
@@ -7,9 +7,22 @@ interface Props {
   // Given when content could not load: shows a calm full panel with a retry button instead of the red notice.
   onRetry?: () => void
   retrying?: boolean
+  // A small alert box with an icon, for the top of a form.
+  compact?: boolean
 }
 
-export function ErrorState({ title, message, onRetry, retrying = false }: Props) {
+export function ErrorState({ title, message, onRetry, retrying = false, compact = false }: Props) {
+  if (compact)
+    return (
+      <div role="alert" className="flex items-start gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger transition duration-200 starting:opacity-0 motion-reduce:transition-none">
+        <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        <div>
+          <p className="font-medium">{title}</p>
+          {message && <p className="mt-1 text-ink-muted">{message}</p>}
+        </div>
+      </div>
+    )
+
   if (!onRetry)
     return (
       <div role="alert" className="rounded-card bg-danger-soft px-6 py-10 text-center">
