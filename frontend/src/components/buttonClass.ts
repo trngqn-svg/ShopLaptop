@@ -5,7 +5,8 @@ const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   secondary: 'border border-border bg-surface text-ink hover:bg-canvas',
   ghost: 'text-primary hover:bg-primary-soft',
-  success: 'bg-success-soft text-success',
+  // An inset ring, not a border: a border would make it taller than the other buttons.
+  success: 'bg-success-soft text-success inset-ring inset-ring-success/30 hover:inset-ring-success',
   danger: 'bg-danger text-white hover:opacity-90',
   dangerGhost: 'text-danger hover:bg-danger-soft',
 }
