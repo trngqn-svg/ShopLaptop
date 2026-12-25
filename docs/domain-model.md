@@ -7,6 +7,8 @@ Brand 1──* Product *──1 Category
 Product 1──* ProductImage
 User 1──* Order 1──* OrderItem *──1 Product
 User 1──* RefreshToken
+User 1──* Review *──1 Product
+Review 1──* ReviewModeration
 ```
 
 ## Entities
@@ -53,6 +55,10 @@ User 1──* RefreshToken
 
 **OrderItem**: `Id`, `OrderId`, `ProductId`, `ProductName` and `UnitPrice` (snapshots taken at order time), `Quantity` (≥1). Line total = `UnitPrice × Quantity`.
 
+**Review**: `Id`, `ProductId` (FK), `UserId` (FK), `Rating` (int 1–5), `Comment` (≤1000, nullable), `CreatedAt`, `UpdatedAt` (UTC, last edit by the author). Moderation state: `IsHidden` (default `false`), `HiddenReason` (≤500, nullable), `RecheckRequestedAt` (nullable). Deletion state: `DeletedAt` (nullable). Unique on (`ProductId`, `UserId`), deleted rows included.
+
+**ReviewModeration**: append-only history. `Id`, `ReviewId` (FK), `Action` (`Hidden`, `Restored`, `RecheckRequested`, stored as string), `Reason` (≤500, nullable), `ActorId` (FK to user), `CreatedAt`.
+
 ## Business rules
 
 1. **The server sets prices.** The client sends only `productId` + `quantity`. The server reads current prices from the DB and charges the final price (rule 7).
@@ -66,3 +72,6 @@ User 1──* RefreshToken
 5. **Ownership.** A customer can read and cancel only their own orders, and only while `Pending`. Someone else's order returns 404, not 403, so we don't reveal that it exists.
 6. **Soft delete for products.** Set `IsActive = false`. Never hard-delete a product that has order items.
 7. **Final price.** A sale is active when `SaleEnabled` and `SaleStartsAt` ≤ now (or null) and now < `SaleEndsAt` (or null). `finalPrice` = `SalePrice` while the sale is active, otherwise `Price`. It is computed when read, by the server's clock, and never stored on the product ([ADR-007](decisions.md#adr-007)).
+8. **Reviews need a delivered purchase.** A user can review a product only if one of their own orders with status `Delivered` contains it, once per product. The author can edit it and soft-delete it, hidden or not. Writing again reuses the deleted row and keeps its moderation state.
+9. **Moderation and deletion are independent.** An Admin can only hide a review, always with a reason, or restore it, never change its content. A hidden review becomes public again only when an Admin restores it. Every moderation step is recorded in `ReviewModeration`.
+10. **Only public reviews count.** Average rating, review count and rating distribution use reviews that are neither hidden nor deleted.

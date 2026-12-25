@@ -17,7 +17,7 @@ public abstract class ProductTestBase(ApiFactory factory) : ApiTestBase(factory)
     public const string ConflictTitle = "Product already exists.";
 
     public static readonly string[] SummaryFields =
-        ["id", "sku", "name", "slug", "price", "finalPrice", "discountPercent", "stock", "brand", "category", "cpu", "gpu", "ramGb", "storageGb", "screenInches", "thumbnailUrl", "isActive"];
+        ["id", "sku", "name", "slug", "price", "finalPrice", "discountPercent", "averageRating", "reviewCount", "stock", "brand", "category", "cpu", "gpu", "ramGb", "storageGb", "screenInches", "thumbnailUrl", "isActive"];
     public static readonly string[] DetailFields = [.. SummaryFields, "description", "imageUrls", "sale", "createdAt", "updatedAt"];
 
     protected sealed record NamedRef(int Id, string Name, string Slug);
@@ -26,7 +26,7 @@ public abstract class ProductTestBase(ApiFactory factory) : ApiTestBase(factory)
         int Id, string Sku, string Name, string Slug, decimal Price, int Stock, NamedRef Brand, NamedRef Category,
         string Cpu, string? Gpu, int RamGb, int StorageGb, decimal ScreenInches, string? ThumbnailUrl, bool IsActive,
         string? Description, List<string>? ImageUrls, DateTime? CreatedAt, DateTime? UpdatedAt,
-        decimal FinalPrice, int? DiscountPercent, Sale? Sale);
+        decimal FinalPrice, int? DiscountPercent, Sale? Sale, decimal? AverageRating, int ReviewCount);
     protected sealed record ProductPage(List<Product> Items, int Page, int PageSize, int TotalCount);
 
     private string? _adminToken;
