@@ -22,9 +22,9 @@ public abstract class OrderTestBase(ApiFactory factory) : ProductTestBase(factor
     protected sealed record OrderSummary(int Id, string UserId, string CustomerEmail, string Status, decimal Total, int ItemCount, DateTime CreatedAt);
     protected sealed record OrderPage(List<OrderSummary> Items, int Page, int PageSize, int TotalCount);
 
-    protected async Task<Customer> RegisterCustomerAsync(string email = "an@example.com")
+    protected async Task<Customer> RegisterCustomerAsync(string email = "an@example.com", string fullName = "Nguyen Van An")
     {
-        var response = await Client.RegisterAsync(AuthApi.RegisterBody(email));
+        var response = await Client.RegisterAsync(AuthApi.RegisterBody(email, fullName: fullName));
         response.EnsureSuccessStatusCode();
         var auth = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
         return new Customer(auth.AccessToken, auth.User.Id, auth.User.Email);
@@ -47,6 +47,14 @@ public abstract class OrderTestBase(ApiFactory factory) : ProductTestBase(factor
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<Order>())!;
     }
+
+    // Straight to the DB, because the API always places an order now and as Pending.
+    protected async Task<int> InsertOrderAsync(string userId, string status, decimal total, DateTime? placedAt = null)
+        => await ScalarAsync<int>(
+            """
+            INSERT INTO "Orders" ("UserId", "Status", "ShippingName", "ShippingPhone", "ShippingAddress", "Total", "CreatedAt")
+            VALUES ($1, $2, 'An', '0901234567', 'HCMC', $3, $4) RETURNING "Id"
+            """, userId, status, total, placedAt ?? DateTime.UtcNow);
 
     protected Task<HttpResponseMessage> GetOrderResponseAsync(int id, string? token)
         => SendAsync(HttpMethod.Get, $"{OrdersPath}/{id}", token);

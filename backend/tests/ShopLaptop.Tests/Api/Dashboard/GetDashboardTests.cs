@@ -33,11 +33,7 @@ public class GetDashboardTests(ApiFactory factory) : ReviewTestBase(factory)
     private async Task InsertOrderAsync(string status, decimal total, DateTime? placedAt = null, params (int ProductId, int Quantity)[] lines)
     {
         _buyerId ??= (await RegisterCustomerAsync("buyer@example.com")).Id;
-        var id = await ScalarAsync<int>(
-            """
-            INSERT INTO "Orders" ("UserId", "Status", "ShippingName", "ShippingPhone", "ShippingAddress", "Total", "CreatedAt")
-            VALUES ($1, $2, 'An', '0901234567', 'HCMC', $3, $4) RETURNING "Id"
-            """, _buyerId, status, total, placedAt ?? DateTime.UtcNow);
+        var id = await InsertOrderAsync(_buyerId, status, total, placedAt);
         foreach (var (productId, quantity) in lines)
             await ExecuteAsync(
                 """INSERT INTO "OrderItems" ("OrderId", "ProductId", "ProductName", "UnitPrice", "Quantity") VALUES ($1, $2, 'Name then', 1000, $3)""",
