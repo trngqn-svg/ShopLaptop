@@ -24,9 +24,9 @@ Orders placed at checkout. Payment is cash on delivery only, so an order is just
 
 **Prices come from the server** ([rule 1](../domain-model.md#business-rules)). The client sends only `productId` and `quantity` per line. Any other field in a line (`unitPrice`, `price`, `total`...) is ignored. The server reads each product's current `finalPrice` (the sale price while a sale is active, see [products.md](products.md#shared-behaviour)) and `name` and copies them into the order item as `unitPrice` and `productName` ([rule 3](../domain-model.md#business-rules)). Later product edits never change existing orders, and neither does a sale starting or ending.
 
-**Price check at checkout**: the client may send `expectedTotal`, the total the customer saw. If it differs from the total the server computes, the order fails with 409 "Prices have changed." and nothing is written, so nobody is charged an amount they did not see. It is only compared, never used as a price. Checks run in this order: validation (400), prices (409), stock (409).
+**Price check at checkout**: the client may send `expectedTotal`, the total the customer saw. If it differs from the total the server computes, the order fails with 409 "Prices have changed." and nothing is written, so nobody is charged an amount they did not see. It is only compared, never used as a price. Checks run in this order: validation (400), promotion code (409), prices (409), stock (409).
 
-**Money**: `lineTotal = unitPrice × quantity`; `total = Σ lineTotal`. No shipping fee, tax or coupon.
+**Money**: `lineTotal = unitPrice × quantity`; `subtotal = Σ lineTotal`; `total = subtotal − discount`. The discount is 0 without a promotion code. No shipping fee or tax.
 
 **Stock** ([rule 2](../domain-model.md#business-rules)): creating an order checks every line's stock and decrements it in one transaction. If any line is short, the whole order fails with 409 and no stock changes. Two orders racing for the last units never oversell: one wins, the other gets 409.
 
@@ -68,6 +68,17 @@ Every order keeps the list of its statuses: which one, since when, and who set i
 
 **Client requirements**: the order pages of customers and Admins show the time under each step that has one, and nothing under a step without one. A cancelled order shows when it was cancelled and by whom ("you", "the customer" or "the shop"; Admins also see the name). An Admin sees the name for every step.
 
+### Promotion codes
+
+`createOrder` takes an optional `promotionCode`. The rules for the code, its discount and its conditions are in [promotions.md](promotions.md#shared-behaviour).
+
+- The server computes the discount itself. `expectedTotal` is compared with the total **after** the discount.
+- If the code cannot be used, the whole order fails with 409 "This code cannot be used." It is never placed at the full price instead.
+- The order keeps its own copy: `promotionCode` and `discount`. Later changes to the code do not touch it.
+- The use is counted in the same transaction as the order. If anything fails, no use is counted. Cancelling gives the use back, whoever cancels.
+- Revenue and customer spending use `total`, so they are what the customer really pays.
+- Orders placed before this feature have `discount` = 0 and `promotionCode` = null.
+
 ## Schemas
 
 ```yaml
@@ -96,7 +107,7 @@ OrderStatusChangeDto:
 
 OrderDto:
   type: object
-  required: [id, userId, customerEmail, status, shippingName, shippingPhone, shippingAddress, total, createdAt, items, statusHistory]
+  required: [id, userId, customerEmail, status, shippingName, shippingPhone, shippingAddress, subtotal, promotionCode, discount, total, createdAt, items, statusHistory]
   properties:
     id:              { type: integer, example: 1 }
     userId:          { type: string, example: "3f2b6c1e-..." }
@@ -105,7 +116,10 @@ OrderDto:
     shippingName:    { type: string, maxLength: 200, example: "Nguyen Van An" }
     shippingPhone:   { type: string, maxLength: 16, example: "0901234567" }
     shippingAddress: { type: string, maxLength: 500, example: "12 Nguyen Hue, District 1, HCMC" }
-    total:           { type: number, format: decimal, example: 2998.00 }
+    subtotal:        { type: number, format: decimal, example: 2998.00, description: "Σ lineTotal" }
+    promotionCode:   { type: [string, "null"], example: null }
+    discount:        { type: number, format: decimal, example: 0, description: "0 without a code" }
+    total:           { type: number, format: decimal, example: 2998.00, description: "subtotal − discount" }
     createdAt:       { type: string, format: date-time }
     items:           { type: array, items: { $ref: OrderItemDto }, description: "In the order the lines were sent" }
     statusHistory:   { type: array, items: { $ref: OrderStatusChangeDto }, description: "Oldest first. Can lack steps of orders older than this field" }
@@ -129,7 +143,8 @@ CreateOrderRequest:
     shippingName:    { type: string, minLength: 1, maxLength: 200 }
     shippingPhone:   { type: string }
     shippingAddress: { type: string, minLength: 1, maxLength: 500 }
-    expectedTotal:   { type: [number, "null"], format: decimal, description: "Optional. Total shown to the customer" }
+    promotionCode:   { type: [string, "null"], description: "Optional. null or blank = no code" }
+    expectedTotal:   { type: [number, "null"], format: decimal, description: "Optional. Total shown to the customer, after the discount" }
     items:
       type: array
       minItems: 1
@@ -183,6 +198,7 @@ requestBody:
 | 400 | a field or line fails the rules above, or a product is unknown or inactive | ProblemDetails + `errors` (`shippingName`, `shippingPhone`, `shippingAddress`, `items`, `items[i].productId`, `items[i].quantity`) | |
 | 401 | no / invalid token | — | |
 | 409 | a line asks for more than the product's stock | ProblemDetails, `title` = "Not enough stock.", extension `productIds` = ids of every short product | |
+| 409 | `promotionCode` is given and cannot be used | ProblemDetails, `title` = "This code cannot be used.", extensions as in [promotions.md](promotions.md#shared-behaviour) | |
 | 409 | `expectedTotal` is given and differs from the computed total | ProblemDetails, `title` = "Prices have changed.", extension `total` = the current total | |
 
 ```json
@@ -190,7 +206,7 @@ requestBody:
 {
   "id": 1, "userId": "3f2b6c1e-...", "customerEmail": "an@example.com", "status": "Pending",
   "shippingName": "Nguyen Van An", "shippingPhone": "0901234567", "shippingAddress": "12 Nguyen Hue, District 1, HCMC",
-  "total": 3797.00, "createdAt": "2026-12-22T10:00:00Z",
+  "subtotal": 3797.00, "promotionCode": null, "discount": 0, "total": 3797.00, "createdAt": "2026-12-22T10:00:00Z",
   "items": [
     { "productId": 1, "productName": "ASUS ROG Strix G16", "unitPrice": 1499.00, "quantity": 2, "lineTotal": 2998.00 },
     { "productId": 5, "productName": "Dell XPS 13", "unitPrice": 799.00, "quantity": 1, "lineTotal": 799.00 }
@@ -384,6 +400,25 @@ The migration's own rows are checked by hand on the dev database, because the te
 
 ---
 
+## Acceptance criteria: promotion codes
+
+| ID | Given | When | Then |
+|----|-------|------|------|
+| ORD-PROMO-01 | P1 at 10000000, a code with 10% off | POST P1 × 2 with the code in lower case and `expectedTotal` 18000000, then GET it | both: `subtotal` = 20000000, `promotionCode` in upper case, `discount` = 2000000, `total` = 18000000; the code's `usedCount` = 1 |
+| ORD-PROMO-02 | — | POST without a code, then with `"  "` | `subtotal` = `total`, `discount` = 0, `promotionCode` = null |
+| ORD-PROMO-03 | codes that are unknown, expired, used up, already used by this customer, and with a higher minimum | POST with each | 409 "This code cannot be used." with the right `reasonCode`; no order, stock and `usedCount` unchanged |
+| ORD-PROMO-04 | a code with 10% off | POST with the code and `expectedTotal` = the total without discount | 409 "Prices have changed.", `total` = the discounted one; `usedCount` = 0 |
+| ORD-PROMO-05 | a code, P1 with stock 1 | POST P1 × 2 with the code | 409 "Not enough stock."; `usedCount` = 0 |
+| ORD-PROMO-06 | a code with `usageLimit` 1 | two customers POST with it at the same time | one 201, one 409 `UsedUp`; one order, `usedCount` = 1 |
+| ORD-PROMO-07 | a code without a limit | the same customer POSTs with it twice at the same time | one 201, one 409 `AlreadyUsed`; `usedCount` = 1 |
+| ORD-PROMO-08 | a code with `usageLimit` 1, used by a `Pending` order | the owner cancels, then orders with it again | `usedCount` = 0, then 201 and 1; the cancelled order still shows its code and discount |
+| ORD-PROMO-09 | a `Confirmed` order with a code | an Admin cancels it | `usedCount` goes down by 1 |
+| ORD-PROMO-10 | a code with 100% off | POST | 201, `total` = 0 |
+| ORD-PROMO-11 | a `Delivered` order of 20000000 with 2000000 off | GET the dashboard and the customer | `revenue` and `totalSpent` = 18000000 |
+| ORD-PROMO-12 | — | POST with a made-up `discount` and `subtotal` | 201, both ignored |
+
+---
+
 ## Open questions
 
 None. Decided by the owner on 2026-12-26 for the status history:
@@ -410,3 +445,4 @@ Decided on 2026-12-22:
 | 2026-12-25 | Orders charge `finalPrice`; optional `expectedTotal` check | the `test(orders)` sale commit |
 | 2026-12-26 | `listOrders` filter `userId` for the admin customer page, ORD-LIST-10 to 13 | the `test(customers)` commit |
 | 2026-12-26 | Status history: `statusHistory` on `OrderDto`, table `OrderStatusChanges`, ORD-HIST-01 to 11 | the `test(orders)` history commit |
+| 2026-12-26 | Promotion codes: `promotionCode` in the request, `subtotal`, `promotionCode`, `discount` on `OrderDto`, ORD-PROMO-01 to 12. Decisions in [promotions.md](promotions.md#open-questions) | the `test(promotions)` commit |

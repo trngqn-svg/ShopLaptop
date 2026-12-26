@@ -7,6 +7,7 @@ Brand 1──* Product *──1 Category
 Product 1──* ProductImage
 User 1──* Order 1──* OrderItem *──1 Product
 Order 1──* OrderStatusChange
+Promotion 1──* Order (optional)
 User 1──* RefreshToken
 User 1──0..1 UserAvatar
 User 1──* Review *──1 Product
@@ -57,10 +58,13 @@ ChatAnswer 1──* ChatSuggestion *──1 Product
 | `Id`, `UserId` | FK to user |
 | `Status` | `Pending`, `Confirmed`, `Shipping`, `Delivered`, `Cancelled` (stored as string) |
 | `ShippingName`, `ShippingPhone`, `ShippingAddress` | required, copied at checkout |
-| `Total` | decimal(18,2), computed by the server = Σ items |
+| `PromotionId`, `PromotionCode`, `Discount` | nullable FK (no delete while used), copied code, decimal(18,2), 0 without a code |
+| `Total` | decimal(18,2), computed by the server = Σ items − `Discount` |
 | `CreatedAt` | UTC |
 
 **OrderItem**: `Id`, `OrderId`, `ProductId`, `ProductName` and `UnitPrice` (snapshots taken at order time), `Quantity` (≥1). Line total = `UnitPrice × Quantity`.
+
+**Promotion**: `Id`, `Code` (3–20, upper case, unique), `Type` (`Percent` or `Amount`, stored as string), `Value`, `MaxDiscount`, `MinSubtotal`, `StartsAt`, `EndsAt` (UTC), `UsageLimit` (all nullable), `UsedCount` (its orders that are not cancelled), `IsActive`, `CreatedAt` (UTC).
 
 **OrderStatusChange** (table `OrderStatusChanges`): append-only history. `Id`, `OrderId` (FK, cascade delete), `Status` (stored as string), `ActorId` (FK to user), `ChangedAt` (UTC).
 
@@ -85,7 +89,7 @@ ChatAnswer 1──* ChatSuggestion *──1 Product
    - `Pending` → `Confirmed` | `Cancelled`
    - `Confirmed` → `Shipping` | `Cancelled`
    - `Shipping` → `Delivered`
-   - Cancelling returns the items' quantities to stock.
+   - Cancelling returns the items' quantities to stock and gives back the use of a promotion code.
    - Placing an order and every transition add an `OrderStatusChange` in the same transaction. Orders placed before 2026-12-26 have only their `Pending` entry, so `Order.Status` is the truth, not the history.
 5. **Ownership.** A customer can read and cancel only their own orders, and only while `Pending`. Someone else's order returns 404, not 403, so we don't reveal that it exists.
 6. **Soft delete for products.** Set `IsActive = false`. Never hard-delete a product that has order items.
@@ -96,3 +100,4 @@ ChatAnswer 1──* ChatSuggestion *──1 Product
 11. **Favorites are private and limited.** A user sees and changes only their own list, at most 100 active products. Hiding a product leaves it out of the list but keeps the favorite.
 12. **Revenue is delivered orders.** Payment is cash on delivery, so only `Delivered` orders are revenue. It belongs to the Vietnam day (UTC+7) the order was placed, because an order does not record when it was delivered.
 13. **Chat records are anonymous.** What the assistant searched and suggested is kept, never the messages, the search words or who asked. Admins are not recorded. Details in [chat.md](api/chat.md#what-is-recorded).
+14. **Promotion codes.** One per order, once per customer (cancelled orders do not count), on top of sale prices. `Total` = the items' sum − `Discount`, never below 0. The server checks the code and counts the use in the transaction that creates the order. The order keeps its own copy of the code and the discount. Details in [promotions.md](api/promotions.md#shared-behaviour).

@@ -23,11 +23,11 @@ In scope:
 - Favorites: a logged-in user's private list of saved products, up to 100
 - Shopping assistant: a chat box, open to guests, that suggests laptops from the catalogue. Read-only, no saved history, limited messages per day
 - Admin: CRUD for products, brands, categories; update stock; update order status; a dashboard with what needs attention and recent sales
+- Promotion codes: a percentage or an amount off the order, entered at checkout. One per order, once per customer. Managed by Admins
 - Auth: register, login, logout, refresh token
 
 Out of scope for now (do not build without asking):
 - Online payment gateways
-- Coupons
 - Multiple currencies or languages
 - Email notifications
 
