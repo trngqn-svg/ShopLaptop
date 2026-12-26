@@ -9,6 +9,7 @@ import { ToastProvider } from './context/ToastProvider'
 import { AdminBrandsPage } from './pages/admin/AdminBrandsPage'
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
+import { AdminDashboardPage } from './pages/admin/dashboard/AdminDashboardPage'
 import { AdminOrderDetailPage } from './pages/admin/orders/AdminOrderDetailPage'
 import { AdminOrdersPage } from './pages/admin/orders/AdminOrdersPage'
 import { AdminProductsPage } from './pages/admin/products/AdminProductsPage'
@@ -61,7 +62,8 @@ const router = createBrowserRouter([
         path: 'admin',
         element: <RequireAuth role="Admin"><AdminLayout /></RequireAuth>,
         children: [
-          { index: true, element: <Navigate to="products" replace /> },
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <AdminDashboardPage /> },
           { path: 'products', element: <AdminProductsPage /> },
           { path: 'products/new', element: <ProductFormPage /> },
           { path: 'products/:id', element: <ProductFormPage /> },

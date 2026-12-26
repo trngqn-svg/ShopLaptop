@@ -45,3 +45,4 @@ Every endpoint goes through these steps, in order:
 | Favorites | [favorites.md](favorites.md) | `Approved` |
 | Chat | [chat.md](chat.md) | `Approved` |
 | Profile | [profile.md](profile.md) | `Approved` |
+| Dashboard | [dashboard.md](dashboard.md) | `Approved` |
