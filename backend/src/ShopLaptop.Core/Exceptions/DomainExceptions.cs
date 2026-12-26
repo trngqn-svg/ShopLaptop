@@ -1,3 +1,4 @@
+using ShopLaptop.Core.Promotions;
 using ShopLaptop.Core.Reviews;
 
 namespace ShopLaptop.Core.Exceptions;
@@ -35,6 +36,14 @@ public sealed class ReviewNotAllowedException(ReviewBlock reasonCode)
     : DomainException("Only customers who received this product can review it.")
 {
     public ReviewBlock ReasonCode { get; } = reasonCode;
+}
+
+// 409 with the PromotionBlock in a reasonCode extension, and minSubtotal for MinimumNotMet (docs/api/promotions.md).
+public sealed class PromotionNotUsableException(PromotionBlock reasonCode, decimal? minSubtotal = null)
+    : DomainException("This code cannot be used.")
+{
+    public PromotionBlock ReasonCode { get; } = reasonCode;
+    public decimal? MinSubtotal { get; } = minSubtotal;
 }
 
 // 429 with a Retry-After header (docs/api/chat.md).

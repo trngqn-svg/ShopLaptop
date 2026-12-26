@@ -33,7 +33,14 @@ public static class OrderRules
         var phone = PhoneNumber.Normalize(r.ShippingPhone);
         if (phone is null) errors["shippingPhone"] = [PhoneNumber.Rule];
 
-        var items = r.Items ?? [];
+        var lines = NormalizeLines(r.Items, errors);
+        return errors.Count > 0 ? null : new Clean(name, phone!, address, lines);
+    }
+
+    /// <summary>Checks the lines. Only complete when no errors were added.</summary>
+    public static List<Line> NormalizeLines(List<OrderLineRequest?>? requested, Dictionary<string, string[]> errors)
+    {
+        var items = requested ?? [];
         var lines = new List<Line>();
         if (items.Count is 0 or > MaxLines) errors["items"] = [$"An order has 1-{MaxLines} lines."];
         for (var i = 0; i < items.Count; i++)
@@ -48,8 +55,7 @@ public static class OrderRules
         }
         if (items.Where(l => l?.ProductId is not null).GroupBy(l => l!.ProductId).Any(g => g.Count() > 1))
             errors["items"] = ["Each product may appear in one line only."];
-
-        return errors.Count > 0 ? null : new Clean(name, phone!, address, lines);
+        return lines;
     }
 
     /// <exception cref="ValidationException">errors.status when missing or not one of the five names</exception>

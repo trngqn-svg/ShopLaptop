@@ -5,6 +5,7 @@ using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Chat;
 using ShopLaptop.Core.Favorites;
 using ShopLaptop.Core.Orders;
+using ShopLaptop.Core.Promotions;
 using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.Identity;
 
@@ -21,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderStatusChange> OrderStatusChanges => Set<OrderStatusChange>();
+    public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<ReviewModeration> ReviewModerations => Set<ReviewModeration>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
@@ -78,6 +80,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(o => o.ShippingPhone).HasMaxLength(16);
             e.Property(o => o.ShippingAddress).HasMaxLength(500);
             e.Property(o => o.Total).HasPrecision(18, 2);
+            e.Property(o => o.Discount).HasPrecision(18, 2).HasDefaultValue(0m);
+            e.Property(o => o.PromotionCode).HasMaxLength(PromotionRules.MaxCodeLength);
+            e.HasOne<Promotion>().WithMany().HasForeignKey(o => o.PromotionId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(o => new { o.UserId, o.CreatedAt });
             // Orders are history: deleting a user or product with orders is refused.
             e.HasOne<AppUser>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
@@ -89,6 +94,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(i => i.ProductName).HasMaxLength(200);
             e.Property(i => i.UnitPrice).HasPrecision(18, 2);
             e.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Promotion>(e =>
+        {
+            e.Property(p => p.Code).HasMaxLength(PromotionRules.MaxCodeLength);
+            e.HasIndex(p => p.Code).IsUnique(); // always stored in upper case
+            e.Property(p => p.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(p => p.Value).HasPrecision(18, 2);
+            e.Property(p => p.MaxDiscount).HasPrecision(18, 2);
+            e.Property(p => p.MinSubtotal).HasPrecision(18, 2);
         });
 
         builder.Entity<OrderStatusChange>(e =>

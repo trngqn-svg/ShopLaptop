@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopLaptop.Core.Common;
 using ShopLaptop.Core.Exceptions;
 using ShopLaptop.Core.Orders;
-using ShopLaptop.Infrastructure.Catalog;
+using ShopLaptop.Core.Promotions;
 using ShopLaptop.Infrastructure.Data;
 
 namespace ShopLaptop.Infrastructure.Orders;
@@ -20,29 +20,18 @@ public sealed class OrderService(AppDbContext db) : IOrderService
         var clean = OrderRules.Normalize(request, errors);
         if (clean is null) throw new ValidationException(errors);
 
-        // Prices and names come from the DB, never from the client (business rule 1).
         var now = DateTime.UtcNow;
-        var ids = clean.Lines.Select(l => l.ProductId).ToList();
-        var products = await db.Products.AsNoTracking()
-            .Where(p => ids.Contains(p.Id) && p.IsActive)
-            .WithFinalPrice(now)
-            .Select(x => new { x.Product.Id, x.Product.Name, x.FinalPrice })
-            .ToDictionaryAsync(p => p.Id, ct);
-        foreach (var line in clean.Lines.Where(l => !products.ContainsKey(l.ProductId)))
-            errors[$"items[{line.Index}].productId"] = ["Product does not exist."];
-        if (errors.Count > 0) throw new ValidationException(errors);
+        var items = await db.PriceItemsAsync(clean.Lines, now, ct);
+        var subtotal = items.Subtotal();
 
-        var items = clean.Lines.Select(l => new OrderItem
-        {
-            ProductId = l.ProductId,
-            ProductName = products[l.ProductId].Name,
-            UnitPrice = products[l.ProductId].FinalPrice,
-            Quantity = l.Quantity,
-        }).ToList();
-        var total = items.Sum(i => i.UnitPrice * i.Quantity);
+        // Any exception below disposes tx, which rolls everything back.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var promotion = string.IsNullOrWhiteSpace(request.PromotionCode)
+            ? null : await UsePromotionAsync(request.PromotionCode, userId, subtotal, now, ct);
+        var discount = promotion is null ? 0 : PromotionRules.Discount(promotion, subtotal);
+        var total = subtotal - discount;
         if (request.ExpectedTotal is { } expected && expected != total) throw new PricesChangedException(total);
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var shortIds = new List<int>();
         // Lock rows in id order so two orders never deadlock; the WHERE re-check makes the decrement atomic.
         foreach (var line in clean.Lines.OrderBy(l => l.ProductId))
@@ -52,7 +41,7 @@ public sealed class OrderService(AppDbContext db) : IOrderService
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock - line.Quantity), ct);
             if (updated == 0) shortIds.Add(line.ProductId);
         }
-        if (shortIds.Count > 0) throw new InsufficientStockException(shortIds); // disposing tx rolls back
+        if (shortIds.Count > 0) throw new InsufficientStockException(shortIds);
 
         var order = new Order
         {
@@ -60,6 +49,9 @@ public sealed class OrderService(AppDbContext db) : IOrderService
             ShippingName = clean.ShippingName,
             ShippingPhone = clean.ShippingPhone,
             ShippingAddress = clean.ShippingAddress,
+            PromotionId = promotion?.Id,
+            PromotionCode = promotion?.Code,
+            Discount = discount,
             Total = total,
             CreatedAt = now,
             Items = items,
@@ -69,6 +61,19 @@ public sealed class OrderService(AppDbContext db) : IOrderService
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return await GetAsync(order.Id, userId, asAdmin, ct);
+    }
+
+    // Locks the code until the order is saved, so its limits hold for orders placed at the same time.
+    // Always lock the promotion before products, here and when cancelling, so the two never deadlock.
+    // shortcut: orders with the same code wait for each other, lock later if one code gets many orders per second.
+    private async Task<Promotion> UsePromotionAsync(string requestedCode, string userId, decimal subtotal, DateTime now, CancellationToken ct)
+    {
+        var code = PromotionRules.NormalizeCode(requestedCode);
+        var promotion = await db.Promotions
+            .FromSql($"SELECT * FROM \"Promotions\" WHERE \"Code\" = {code} FOR UPDATE").SingleOrDefaultAsync(ct);
+        await db.EnsureUsableAsync(promotion, userId, subtotal, now, ct);
+        promotion!.UsedCount++; // saved with the order
+        return promotion;
     }
 
     public async Task<PagedResult<OrderSummaryDto>> ListAsync(string userId, OrderQuery q, CancellationToken ct)
@@ -97,7 +102,8 @@ public sealed class OrderService(AppDbContext db) : IOrderService
         => await db.Orders.AsNoTracking()
                .Where(o => o.Id == id && (asAdmin || o.UserId == userId))
                .Join(db.Users, o => o.UserId, u => u.Id, (o, u) => new OrderDto(
-                   o.Id, o.UserId, u.Email!, o.Status, o.ShippingName, o.ShippingPhone, o.ShippingAddress, o.Total, o.CreatedAt,
+                   o.Id, o.UserId, u.Email!, o.Status, o.ShippingName, o.ShippingPhone, o.ShippingAddress,
+                   o.Total + o.Discount, o.PromotionCode, o.Discount, o.Total, o.CreatedAt,
                    o.Items.OrderBy(i => i.Id)
                        .Select(i => new OrderItemDto(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.UnitPrice * i.Quantity))
                        .ToList(),
@@ -129,7 +135,7 @@ public sealed class OrderService(AppDbContext db) : IOrderService
         => await order.Select(o => (OrderStatus?)o.Status).SingleOrDefaultAsync(ct) ?? throw NotFound();
 
     // Changes the status only if it is still `from`, so a concurrent change makes this one fail with 409.
-    // Moving to Cancelled returns every item's quantity to stock in the same transaction.
+    // Moving to Cancelled returns every item's quantity to stock and the use of a promotion code in the same transaction.
     private async Task MoveAsync(int id, OrderStatus from, OrderStatus to, string actorId, string conflictTitle, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -141,6 +147,8 @@ public sealed class OrderService(AppDbContext db) : IOrderService
 
         if (to == OrderStatus.Cancelled)
         {
+            await db.Promotions.Where(p => db.Orders.Any(o => o.Id == id && o.PromotionId == p.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.UsedCount, p => p.UsedCount - 1), ct);
             var items = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == id)
                 .OrderBy(i => i.ProductId).Select(i => new { i.ProductId, i.Quantity }).ToListAsync(ct);
             foreach (var item in items)
