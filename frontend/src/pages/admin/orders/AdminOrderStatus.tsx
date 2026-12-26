@@ -1,6 +1,6 @@
-import { CircleX } from 'lucide-react'
+import { CancelledOrder } from '../../../components/CancelledOrder'
 import { OrderSteps } from '../../../components/OrderSteps'
-import type { OrderStatus } from '../../../types/orders'
+import type { OrderDto, OrderStatus } from '../../../types/orders'
 import { SectionCard } from '../SectionCard'
 
 const TEXTS: Record<OrderStatus, string> = {
@@ -11,20 +11,14 @@ const TEXTS: Record<OrderStatus, string> = {
   Cancelled: 'This order was cancelled and its items went back to stock.',
 }
 
-export function AdminOrderStatus({ status }: { status: OrderStatus }) {
+export function AdminOrderStatus({ order: { status, statusHistory: history } }: { order: OrderDto }) {
   return (
     <SectionCard title="Order Status">
       {status === 'Cancelled' ? (
-        <div className="flex items-start gap-3 text-sm">
-          <CircleX aria-hidden="true" className="size-5 shrink-0 text-danger" />
-          <div>
-            <p className="font-semibold text-danger">Cancelled</p>
-            <p className="text-ink-muted">{TEXTS.Cancelled}</p>
-          </div>
-        </div>
+        <CancelledOrder history={history} customer="the customer" text={TEXTS.Cancelled} />
       ) : (
         <>
-          <OrderSteps status={status} firstLabel="Pending" />
+          <OrderSteps status={status} history={history} firstLabel="Pending" />
           <p className="text-sm text-ink-muted">{TEXTS[status]}</p>
         </>
       )}

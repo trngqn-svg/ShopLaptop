@@ -17,6 +17,7 @@ public class Order
     public decimal Total { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<OrderItem> Items { get; set; } = [];
+    public List<OrderStatusChange> StatusHistory { get; set; } = [];
 }
 
 // ProductName and UnitPrice are snapshots taken at order time (business rule 3).

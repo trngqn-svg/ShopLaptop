@@ -6,6 +6,7 @@ Status: `Draft`. Field lists are the MVP. Add fields through a migration and upd
 Brand 1──* Product *──1 Category
 Product 1──* ProductImage
 User 1──* Order 1──* OrderItem *──1 Product
+Order 1──* OrderStatusChange
 User 1──* RefreshToken
 User 1──0..1 UserAvatar
 User 1──* Review *──1 Product
@@ -61,6 +62,8 @@ ChatAnswer 1──* ChatSuggestion *──1 Product
 
 **OrderItem**: `Id`, `OrderId`, `ProductId`, `ProductName` and `UnitPrice` (snapshots taken at order time), `Quantity` (≥1). Line total = `UnitPrice × Quantity`.
 
+**OrderStatusChange** (table `OrderStatusChanges`): append-only history. `Id`, `OrderId` (FK, cascade delete), `Status` (stored as string), `ActorId` (FK to user), `ChangedAt` (UTC).
+
 **Review**: `Id`, `ProductId` (FK), `UserId` (FK), `Rating` (int 1–5), `Comment` (≤1000, nullable), `CreatedAt`, `UpdatedAt` (UTC, last edit by the author). Moderation state: `IsHidden` (default `false`), `HiddenReason` (≤500, nullable), `RecheckRequestedAt` (nullable). Deletion state: `DeletedAt` (nullable). Unique on (`ProductId`, `UserId`), deleted rows included.
 
 **ReviewModeration**: append-only history. `Id`, `ReviewId` (FK), `Action` (`Hidden`, `Restored`, `RecheckRequested`, stored as string), `Reason` (≤500, nullable), `ActorId` (FK to user), `CreatedAt`.
@@ -83,6 +86,7 @@ ChatAnswer 1──* ChatSuggestion *──1 Product
    - `Confirmed` → `Shipping` | `Cancelled`
    - `Shipping` → `Delivered`
    - Cancelling returns the items' quantities to stock.
+   - Placing an order and every transition add an `OrderStatusChange` in the same transaction. Orders placed before 2026-12-26 have only their `Pending` entry, so `Order.Status` is the truth, not the history.
 5. **Ownership.** A customer can read and cancel only their own orders, and only while `Pending`. Someone else's order returns 404, not 403, so we don't reveal that it exists.
 6. **Soft delete for products.** Set `IsActive = false`. Never hard-delete a product that has order items.
 7. **Final price.** A sale is active when `SaleEnabled` and `SaleStartsAt` ≤ now (or null) and now < `SaleEndsAt` (or null). `finalPrice` = `SalePrice` while the sale is active, otherwise `Price`. It is computed when read, by the server's clock, and never stored on the product ([ADR-007](decisions.md#adr-007)).

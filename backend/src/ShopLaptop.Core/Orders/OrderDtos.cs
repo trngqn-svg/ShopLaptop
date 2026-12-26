@@ -3,9 +3,13 @@ namespace ShopLaptop.Core.Orders;
 // Shapes from docs/api/orders.md#schemas.
 public sealed record OrderItemDto(int ProductId, string ProductName, decimal UnitPrice, int Quantity, decimal LineTotal);
 
+// ChangedBy is filled for Admin callers only, so customers never learn the names of staff.
+public sealed record OrderStatusChangeDto(OrderStatus Status, DateTime ChangedAt, bool ByCustomer, string? ChangedBy);
+
 public sealed record OrderDto(
     int Id, string UserId, string CustomerEmail, OrderStatus Status, string ShippingName, string ShippingPhone,
-    string ShippingAddress, decimal Total, DateTime CreatedAt, IReadOnlyList<OrderItemDto> Items);
+    string ShippingAddress, decimal Total, DateTime CreatedAt, IReadOnlyList<OrderItemDto> Items,
+    IReadOnlyList<OrderStatusChangeDto> StatusHistory);
 
 public sealed record OrderSummaryDto(
     int Id, string UserId, string CustomerEmail, OrderStatus Status, decimal Total, int ItemCount, DateTime CreatedAt);

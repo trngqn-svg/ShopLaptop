@@ -59,7 +59,7 @@ export function OrderDetailPage() {
       )}
       <div className={orderGrid}>
         <div className="flex min-w-0 flex-col gap-6">
-          <OrderStatusTimeline status={o.status} />
+          <OrderStatusTimeline order={o} />
           <OrderItems items={o.items} />
           <ShippingInformation order={o} />
         </div>

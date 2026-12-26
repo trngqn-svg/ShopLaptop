@@ -14,7 +14,7 @@ public sealed class OrderService(AppDbContext db) : IOrderService
     private const string NotPending = "Only pending orders can be cancelled.";
     private const string InvalidTransition = "Invalid status transition.";
 
-    public async Task<OrderDto> CreateAsync(string userId, CreateOrderRequest request, CancellationToken ct)
+    public async Task<OrderDto> CreateAsync(string userId, bool asAdmin, CreateOrderRequest request, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
         var clean = OrderRules.Normalize(request, errors);
@@ -63,11 +63,12 @@ public sealed class OrderService(AppDbContext db) : IOrderService
             Total = total,
             CreatedAt = now,
             Items = items,
+            StatusHistory = [new OrderStatusChange { Status = OrderStatus.Pending, ActorId = userId, ChangedAt = now }],
         };
         db.Orders.Add(order);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return await GetAsync(order.Id, userId, asAdmin: true, ct);
+        return await GetAsync(order.Id, userId, asAdmin, ct);
     }
 
     public async Task<PagedResult<OrderSummaryDto>> ListAsync(string userId, OrderQuery q, CancellationToken ct)
@@ -99,25 +100,29 @@ public sealed class OrderService(AppDbContext db) : IOrderService
                    o.Id, o.UserId, u.Email!, o.Status, o.ShippingName, o.ShippingPhone, o.ShippingAddress, o.Total, o.CreatedAt,
                    o.Items.OrderBy(i => i.Id)
                        .Select(i => new OrderItemDto(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.UnitPrice * i.Quantity))
+                       .ToList(),
+                   o.StatusHistory.OrderBy(h => h.Id)
+                       .Select(h => new OrderStatusChangeDto(h.Status, h.ChangedAt, h.ActorId == o.UserId,
+                           asAdmin ? db.Users.Where(a => a.Id == h.ActorId).Select(a => a.FullName).First() : null))
                        .ToList()))
                .SingleOrDefaultAsync(ct)
            ?? throw NotFound();
 
-    public async Task<OrderDto> CancelAsync(int id, string userId, CancellationToken ct)
+    public async Task<OrderDto> CancelAsync(int id, string userId, bool asAdmin, CancellationToken ct)
     {
         var current = await StatusOfAsync(db.Orders.Where(o => o.Id == id && o.UserId == userId), ct);
         if (current != OrderStatus.Pending) throw new ConflictException(NotPending);
-        await MoveAsync(id, OrderStatus.Pending, OrderStatus.Cancelled, NotPending, ct);
-        return await GetAsync(id, userId, asAdmin: false, ct);
+        await MoveAsync(id, OrderStatus.Pending, OrderStatus.Cancelled, userId, NotPending, ct);
+        return await GetAsync(id, userId, asAdmin, ct);
     }
 
-    public async Task<OrderDto> UpdateStatusAsync(int id, UpdateOrderStatusRequest request, CancellationToken ct)
+    public async Task<OrderDto> UpdateStatusAsync(int id, string adminId, UpdateOrderStatusRequest request, CancellationToken ct)
     {
         var to = OrderRules.ParseStatus(request.Status);
         var current = await StatusOfAsync(db.Orders.Where(o => o.Id == id), ct);
         if (!OrderRules.CanMove(current, to)) throw new ConflictException(InvalidTransition);
-        await MoveAsync(id, current, to, InvalidTransition, ct);
-        return await GetAsync(id, "", asAdmin: true, ct);
+        await MoveAsync(id, current, to, adminId, InvalidTransition, ct);
+        return await GetAsync(id, adminId, asAdmin: true, ct);
     }
 
     private static async Task<OrderStatus> StatusOfAsync(IQueryable<Order> order, CancellationToken ct)
@@ -125,12 +130,14 @@ public sealed class OrderService(AppDbContext db) : IOrderService
 
     // Changes the status only if it is still `from`, so a concurrent change makes this one fail with 409.
     // Moving to Cancelled returns every item's quantity to stock in the same transaction.
-    private async Task MoveAsync(int id, OrderStatus from, OrderStatus to, string conflictTitle, CancellationToken ct)
+    private async Task MoveAsync(int id, OrderStatus from, OrderStatus to, string actorId, string conflictTitle, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var moved = await db.Orders.Where(o => o.Id == id && o.Status == from)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, to), ct);
         if (moved == 0) throw new ConflictException(conflictTitle);
+        db.OrderStatusChanges.Add(new OrderStatusChange { OrderId = id, Status = to, ActorId = actorId, ChangedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync(ct);
 
         if (to == OrderStatus.Cancelled)
         {

@@ -9,6 +9,13 @@ export interface OrderItemDto {
   lineTotal: number
 }
 
+export interface OrderStatusChangeDto {
+  status: OrderStatus
+  changedAt: string
+  byCustomer: boolean
+  changedBy: string | null // the person's name, for Admins only
+}
+
 export interface OrderDto {
   id: number
   userId: string
@@ -20,6 +27,7 @@ export interface OrderDto {
   total: number
   createdAt: string
   items: OrderItemDto[]
+  statusHistory: OrderStatusChangeDto[] // oldest first; old orders lack some steps
 }
 
 export interface OrderSummaryDto {
