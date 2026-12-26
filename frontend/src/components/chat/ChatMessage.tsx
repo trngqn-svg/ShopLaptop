@@ -3,9 +3,10 @@ import { ProductCard } from '../ProductCard'
 
 interface Props {
   entry: ChatEntry
+  onChooseProduct: (entry: ChatEntry, productId: number) => void
 }
 
-export function ChatMessage({ entry }: Props) {
+export function ChatMessage({ entry, onChooseProduct }: Props) {
   const mine = entry.role === 'user'
   return (
     <div className="flex flex-col gap-3">
@@ -17,7 +18,7 @@ export function ChatMessage({ entry }: Props) {
         <ul aria-label="Recommended laptops" className="flex flex-col gap-3">
           {entry.products.map((product) => (
             <li key={product.id} className="flex">
-              <ProductCard product={product} />
+              <ProductCard product={product} onChoose={() => onChooseProduct(entry, product.id)} />
             </li>
           ))}
         </ul>

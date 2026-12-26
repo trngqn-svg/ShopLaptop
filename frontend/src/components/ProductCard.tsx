@@ -11,9 +11,10 @@ import { StockBadge } from './StockBadge'
 
 interface Props {
   product: ProductSummaryDto
+  onChoose?: () => void // the visitor opened the product or added it to the cart
 }
 
-export function ProductCard({ product }: Props) {
+export function ProductCard({ product, onChoose }: Props) {
   const specs = [product.cpu, `${product.ramGb} GB RAM`, product.gpu, formatStorage(product.storageGb)].filter(Boolean)
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-card bg-surface shadow-card transition-shadow hover:shadow-card-hover">
@@ -29,7 +30,12 @@ export function ProductCard({ product }: Props) {
         <p className="text-sm text-ink-muted">{product.brand.name} · {product.category.name}</p>
         <h3 className="font-semibold leading-snug">
           {/* The link covers the whole card; the cart button below sits above it. */}
-          <Link to={`/products/${product.slug}`} className="after:absolute after:inset-0 group-hover:text-primary">
+          <Link
+            to={`/products/${product.slug}`}
+            onClick={onChoose}
+            onAuxClick={(e) => e.button === 1 && onChoose?.()} // middle click opens a new tab
+            className="after:absolute after:inset-0 group-hover:text-primary"
+          >
             {product.name}
           </Link>
         </h3>
@@ -47,7 +53,7 @@ export function ProductCard({ product }: Props) {
           <StockBadge stock={product.stock} />
         </div>
         <div className="relative">
-          <CardAddToCart product={product} />
+          <CardAddToCart product={product} onAdded={onChoose} />
         </div>
       </div>
     </article>

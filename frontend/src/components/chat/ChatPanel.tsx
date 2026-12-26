@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function ChatPanel({ chat, onClose }: Props) {
-  const { entries, isPending, error, send } = chat
+  const { entries, isPending, error, send, chooseProduct } = chat
   const listRef = useRef<HTMLDivElement>(null)
 
   // Show an error, which is at the end. Otherwise put the newest question at the top, so its answer is read from the start.
@@ -38,11 +38,12 @@ export function ChatPanel({ chat, onClose }: Props) {
       <div ref={listRef} role="log" aria-busy={isPending} className="relative flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         <p className="text-xs text-ink-muted">
           Answers come from AI and can be wrong. Messages are processed by Google and may be read by reviewers, so don’t share personal information. For ages 18 and over.
+          We record the filters used and the laptops suggested, never your messages or who you are.
         </p>
         {entries.length === 0 && <p className="text-sm">Tell me your budget and what you need a laptop for, and I’ll suggest a few.</p>}
         {entries.map((entry, i) => (
           <div key={i} data-role={entry.role}>
-            <ChatMessage entry={entry} />
+            <ChatMessage entry={entry} onChooseProduct={chooseProduct} />
           </div>
         ))}
         {isPending && <p className="text-sm text-ink-muted">Looking for laptops…</p>}
