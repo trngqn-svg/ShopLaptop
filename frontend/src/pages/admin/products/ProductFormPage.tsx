@@ -24,7 +24,7 @@ export function ProductFormPage() {
   if (id === undefined) return <ProductEditor key="new" />
   if (product.data) return <ProductEditor key={productId} product={product.data} />
   if (!Number.isInteger(productId) || (product.error instanceof ApiError && product.error.status === 404))
-    return <EmptyState icon={PackageX} title="Product not found" action={<Link to="/admin/products" className={buttonClass('secondary')}>Back to products</Link>} />
+    return <EmptyState neutral icon={PackageX} title="Product not found" action={<Link to="/admin/products" className={buttonClass('secondary')}>Back to products</Link>} />
   if (product.isError)
     return <ErrorState title="We couldn’t load this product" message={errorMessage(product.error)} onRetry={() => product.refetch()} retrying={product.isFetching} />
   return <LoadingState />

@@ -5,7 +5,7 @@ import { FormField } from '../../../components/FormField'
 import { useAdminMutation } from '../../../hooks/useAdminMutation'
 import { fieldErrors } from '../../../lib/problem'
 import type { ProductSaleDto } from '../../../types/catalog'
-import { FormCard } from './FormCard'
+import { SectionCard } from '../SectionCard'
 
 // <input type="datetime-local"> works in the browser's time zone; the API works in UTC.
 const toInput = (iso: string | null) => {
@@ -58,7 +58,7 @@ export function SaleForm({ productId, sale, onDirtyChange }: Props) {
 
   return (
     <form onSubmit={submit} noValidate className="lg:col-start-2">
-      <FormCard title="Sale">
+      <SectionCard title="Sale">
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-primary" checked={v.isEnabled} onChange={(e) => change({ isEnabled: e.target.checked })} />
           Sale is on
@@ -67,7 +67,7 @@ export function SaleForm({ productId, sale, onDirtyChange }: Props) {
         <FormField id="s-start" label="Starts (optional)" type="datetime-local" hint="Your local time. Empty = starts now." value={v.startsAt} error={errors.startsAt} onChange={(e) => change({ startsAt: e.target.value })} />
         <FormField id="s-end" label="Ends (optional)" type="datetime-local" hint="Empty = until you turn it off." value={v.endsAt} error={errors.endsAt} onChange={(e) => change({ endsAt: e.target.value })} />
         <Button type="submit" variant="outline" loading={save.isPending} disabled={!dirty}>{save.isPending ? 'Saving…' : 'Save sale'}</Button>
-      </FormCard>
+      </SectionCard>
     </form>
   )
 }

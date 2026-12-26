@@ -9,7 +9,8 @@ import { ToastProvider } from './context/ToastProvider'
 import { AdminBrandsPage } from './pages/admin/AdminBrandsPage'
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
-import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
+import { AdminOrderDetailPage } from './pages/admin/orders/AdminOrderDetailPage'
+import { AdminOrdersPage } from './pages/admin/orders/AdminOrdersPage'
 import { AdminProductsPage } from './pages/admin/products/AdminProductsPage'
 import { ProductFormPage } from './pages/admin/products/ProductFormPage'
 import { AdminReviewsPage } from './pages/admin/reviews/AdminReviewsPage'
@@ -67,7 +68,7 @@ const router = createBrowserRouter([
           { path: 'brands', element: <AdminBrandsPage /> },
           { path: 'categories', element: <AdminCategoriesPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },
-          { path: 'orders/:id', element: <OrderDetailPage admin /> },
+          { path: 'orders/:id', element: <AdminOrderDetailPage /> },
           { path: 'reviews', element: <AdminReviewsPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],

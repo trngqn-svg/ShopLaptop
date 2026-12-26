@@ -44,9 +44,10 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
         type="button"
         popoverTarget={id}
         aria-label={label}
+        title="More actions"
         className="inline-flex cursor-pointer rounded-control p-2 text-ink-muted transition-colors duration-150 hover:bg-border hover:text-ink"
       >
-        <EllipsisVertical aria-hidden="true" className="size-4" />
+        <EllipsisVertical aria-hidden="true" className="size-4.5" />
       </button>
       <div
         ref={menu}

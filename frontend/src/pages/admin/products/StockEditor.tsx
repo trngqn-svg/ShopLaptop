@@ -33,6 +33,7 @@ export function StockEditor({ productId, name, stock, editing, onEditingChange }
         ref={editButton}
         type="button"
         aria-label={`Edit stock of ${name}`}
+        title="Edit stock"
         onClick={() => onEditingChange(true)}
         className="cursor-pointer rounded-control p-1.5 text-ink-muted transition-colors duration-150 hover:bg-border hover:text-ink"
       >

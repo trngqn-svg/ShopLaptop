@@ -28,7 +28,7 @@ export function Pagination({ page, pageSize, totalCount, onChange, scrollToTop =
         <ChevronLeft aria-hidden="true" className="size-4" />
         <span className="max-sm:hidden">Previous</span>
       </Button>
-      <ul className="flex items-center gap-1">
+      <ul className="flex flex-wrap items-center justify-center gap-1">
         {pageItems(page, pages).map((item) => (
           <li key={item}>
             {typeof item === 'number' ? (

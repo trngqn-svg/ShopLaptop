@@ -21,6 +21,7 @@ export function AdminHeader({ menuId, menuOpen, onToggleMenu }: Props) {
       <button
         type="button"
         aria-label="Admin menu"
+        title="Admin menu"
         aria-expanded={menuOpen}
         aria-controls={menuId}
         onClick={onToggleMenu}

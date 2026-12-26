@@ -50,13 +50,6 @@ export interface ReviewQuery {
   sort?: ReviewSort
 }
 
-export interface AllReviewsQuery {
-  page?: number
-  pageSize?: number
-  isHidden?: boolean
-  recheckRequested?: boolean
-}
-
 export interface ModerationEntryDto {
   id: number
   action: 'Hidden' | 'Restored' | 'RecheckRequested'

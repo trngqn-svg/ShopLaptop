@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAllReviews, getModerationHistory, getMyReview, getReviews } from '../api/reviews'
-import type { AllReviewsQuery, ReviewQuery } from '../types/reviews'
+import type { ReviewQuery } from '../types/reviews'
 import { useAuth } from './useAuth'
 
 export function useReviews(productId: number, query: ReviewQuery) {
@@ -21,12 +21,9 @@ export function useMyReview(productId: number) {
   })
 }
 
-export function useAllReviews(query: AllReviewsQuery) {
-  return useQuery({
-    queryKey: ['reviews', 'all', query],
-    queryFn: ({ signal }) => getAllReviews(query, signal),
-    placeholderData: keepPreviousData,
-  })
+// Admin: every review, hidden ones included.
+export function useAllReviews() {
+  return useQuery({ queryKey: ['reviews', 'all'], queryFn: ({ signal }) => getAllReviews(signal) })
 }
 
 export function useModerationHistory(reviewId: number) {

@@ -1,7 +1,8 @@
 import type { PagedResult } from '../types/common'
 import type {
-  AllReviewsQuery, ModeratedReviewDto, ModerationEntryDto, MyReviewDto, ReviewListDto, ReviewQuery, SaveReviewRequest,
+  ModeratedReviewDto, ModerationEntryDto, MyReviewDto, ReviewListDto, ReviewQuery, SaveReviewRequest,
 } from '../types/reviews'
+import { getAllPages } from './allPages'
 import { api, toQueryString } from './client'
 
 // docs/api/reviews.md
@@ -22,8 +23,8 @@ export const requestRecheck = (productId: number) =>
   api<ModeratedReviewDto>(`${reviewsPath(productId)}/mine/recheck`, { method: 'POST' })
 
 // Admin
-export const getAllReviews = (query: AllReviewsQuery, signal?: AbortSignal) =>
-  api<PagedResult<ModeratedReviewDto>>(`/api/reviews${toQueryString({ ...query })}`, { signal })
+export const getAllReviews = (signal?: AbortSignal) =>
+  getAllPages((page) => api<PagedResult<ModeratedReviewDto>>(`/api/reviews${toQueryString({ page, pageSize: 100 })}`, { signal }))
 
 export const setReviewVisibility = (id: number, isHidden: boolean, reason: string | null) =>
   api<ModeratedReviewDto>(`/api/reviews/${id}/visibility`, { method: 'PUT', body: { isHidden, reason } })

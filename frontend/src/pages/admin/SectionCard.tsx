@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 
-// A titled group of fields on a long form.
-export function FormCard({ title, children }: { title: string; children: ReactNode }) {
+// A titled block of an admin form or detail page.
+export function SectionCard({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5">

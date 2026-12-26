@@ -7,10 +7,11 @@ import type { OrderItemDto } from '../../types/orders'
 
 // Name, price and quantity are what the order recorded. An order keeps no picture or specs, so those come from the
 // product as it is today, and are left out when it is no longer sold.
-export function OrderItemRow({ item }: { item: OrderItemDto }) {
+// `admin`: links to the product's edit page and shows its SKU, also when it is hidden from the shop.
+export function OrderItemRow({ item, admin = false }: { item: OrderItemDto; admin?: boolean }) {
   const { data } = useProductById(item.productId)
-  const product = data?.isActive ? data : undefined
-  const url = product && `/products/${product.slug}`
+  const product = admin || data?.isActive ? data : undefined
+  const url = product && (admin ? `/admin/products/${product.id}` : `/products/${product.slug}`)
   const image = <ProductImage src={product?.imageUrls[0] ?? null} alt="" className="aspect-4/3 w-full rounded-control" />
 
   return (
@@ -23,6 +24,7 @@ export function OrderItemRow({ item }: { item: OrderItemDto }) {
         ) : (
           <span className="font-semibold break-words">{item.productName}</span>
         )}
+        {admin && product && <p className="text-xs text-ink-muted">SKU: {product.sku}</p>}
         {product && <p className="text-sm text-ink-muted">{product.cpu} · {product.ramGb} GB RAM · {formatStorage(product.storageGb)} SSD</p>}
         <p className="text-sm text-ink-muted tabular-nums">{formatPrice(item.unitPrice)} × {item.quantity}</p>
       </div>
