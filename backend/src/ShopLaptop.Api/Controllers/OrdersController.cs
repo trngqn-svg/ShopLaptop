@@ -19,7 +19,7 @@ public class OrdersController(IOrderService service) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<OrderDto>> Create(CreateOrderRequest request, CancellationToken ct)
     {
-        var dto = await service.CreateAsync(UserId, request, ct);
+        var dto = await service.CreateAsync(UserId, IsAdmin, request, ct);
         return CreatedAtAction(nameof(Get), new { id = dto.Id }, dto);
     }
 
@@ -35,10 +35,10 @@ public class OrdersController(IOrderService service) : ControllerBase
     public Task<OrderDto> Get(int id, CancellationToken ct) => service.GetAsync(id, UserId, IsAdmin, ct);
 
     [HttpPost("{id:int}/cancel")]
-    public Task<OrderDto> Cancel(int id, CancellationToken ct) => service.CancelAsync(id, UserId, ct);
+    public Task<OrderDto> Cancel(int id, CancellationToken ct) => service.CancelAsync(id, UserId, IsAdmin, ct);
 
     [HttpPut("{id:int}/status")]
     [Authorize(Roles = Roles.Admin)]
     public Task<OrderDto> UpdateStatus(int id, UpdateOrderStatusRequest request, CancellationToken ct)
-        => service.UpdateStatusAsync(id, request, ct);
+        => service.UpdateStatusAsync(id, UserId, request, ct);
 }

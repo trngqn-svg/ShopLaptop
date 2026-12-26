@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderStatusChange> OrderStatusChanges => Set<OrderStatusChange>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<ReviewModeration> ReviewModerations => Set<ReviewModeration>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
@@ -81,12 +82,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             // Orders are history: deleting a user or product with orders is refused.
             e.HasOne<AppUser>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(o => o.StatusHistory).WithOne().HasForeignKey(h => h.OrderId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OrderItem>(e =>
         {
             e.Property(i => i.ProductName).HasMaxLength(200);
             e.Property(i => i.UnitPrice).HasPrecision(18, 2);
             e.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<OrderStatusChange>(e =>
+        {
+            e.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(h => h.ActorId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Review>(e =>
