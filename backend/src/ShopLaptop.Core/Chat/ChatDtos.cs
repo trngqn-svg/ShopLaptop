@@ -10,5 +10,5 @@ public sealed class ChatRequest
     public List<ChatMessageDto?>? Messages { get; init; }
 }
 
-// AnswerId is null when the answer was not recorded.
-public sealed record ChatReplyDto(string Reply, IReadOnlyList<ProductSummaryDto> Products, Guid? AnswerId = null);
+// AnswerId is null when the answer was not recorded. IsBasic = found by word matching, no AI used.
+public sealed record ChatReplyDto(string Reply, IReadOnlyList<ProductSummaryDto> Products, Guid? AnswerId = null, bool IsBasic = false);

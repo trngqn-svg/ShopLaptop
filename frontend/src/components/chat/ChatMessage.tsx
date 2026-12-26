@@ -14,6 +14,7 @@ export function ChatMessage({ entry, onChooseProduct }: Props) {
         <span className="sr-only">{mine ? 'You: ' : 'Assistant: '}</span>
         {entry.content}
       </p>
+      {entry.isBasic && <p className="text-xs text-ink-muted">Automatic answer, no AI used</p>}
       {!!entry.products?.length && (
         <ul aria-label="Recommended laptops" className="flex flex-col gap-3">
           {entry.products.map((product) => (

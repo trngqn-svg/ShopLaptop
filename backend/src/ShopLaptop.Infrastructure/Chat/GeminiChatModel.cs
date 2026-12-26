@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ShopLaptop.Core.Catalog;
 using ShopLaptop.Core.Chat;
@@ -9,7 +11,8 @@ namespace ShopLaptop.Infrastructure.Chat;
 
 // Gemini's generateContent REST API: https://aistudio.google.com/api-reference/generate-content
 // The model is made to call a function every time: searchProducts to look something up, or answer to finish.
-public sealed class GeminiChatModel(HttpClient http, IOptions<GeminiOptions> options) : IChatModel
+// One instance serves one visitor message, so the retry and the switch to the second model are kept in fields.
+public sealed class GeminiChatModel(HttpClient http, IOptions<GeminiOptions> options, ILogger<GeminiChatModel>? logger = null) : IChatModel
 {
     private const string SearchFunction = "searchProducts";
     private const string AnswerFunction = "answer";
@@ -17,26 +20,71 @@ public sealed class GeminiChatModel(HttpClient http, IOptions<GeminiOptions> opt
 
     private sealed record Answer(string? Reply, int[]? ProductIds);
 
+    private bool _retried;
+    private bool _useSecond;
+
     public async Task<ModelTurn> NextAsync(ChatPrompt prompt, CancellationToken ct)
     {
-        var (key, model) = (options.Value.ApiKey, options.Value.Model);
-        if (string.IsNullOrWhiteSpace(key)) throw new ChatModelException("Gemini__ApiKey is not set.");
+        var o = options.Value;
+        if (string.IsNullOrWhiteSpace(o.ApiKey)) throw new ChatModelException("Gemini__ApiKey is not set.");
+        while (true)
+        {
+            try
+            {
+                return _useSecond ? await CallAsync(o.FallbackModel, prompt, ct) : await CallMainAsync(prompt, ct);
+            }
+            catch (ChatModelException ex) when (ex.IsTemporary && !_retried)
+            {
+                logger?.LogWarning(ex, "Gemini failed for a moment, asking the same model again.");
+                _retried = true;
+                await Task.Delay(TimeSpan.FromSeconds(o.RetryDelaySeconds), ct);
+            }
+            catch (ChatModelException ex) when (!_useSecond && !string.IsNullOrWhiteSpace(o.FallbackModel))
+            {
+                logger?.LogWarning(ex, "{Main} failed, going on with {Second}.", o.Model, o.FallbackModel);
+                _useSecond = true;
+            }
+        }
+    }
 
+    // Gives up early, so there is time left for the second model.
+    private async Task<ModelTurn> CallMainAsync(ChatPrompt prompt, CancellationToken ct)
+    {
+        var seconds = options.Value.MainTimeoutSeconds;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+        try
+        {
+            return await CallAsync(options.Value.Model, prompt, timeout.Token);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new ChatModelException($"Gemini did not answer within {seconds} seconds.", ex);
+        }
+    }
+
+    private async Task<ModelTurn> CallAsync(string model, ChatPrompt prompt, CancellationToken ct)
+    {
         using var request = new HttpRequestMessage(
             HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
-        request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
+        request.Headers.TryAddWithoutValidation("x-goog-api-key", options.Value.ApiKey);
         request.Content = JsonContent.Create(Body(prompt), options: Json);
         try
         {
             using var response = await http.SendAsync(request, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
             // A wrong key, a wrong model name and a used-up quota (429) all end here; the log tells them apart.
-            if (!response.IsSuccessStatusCode) throw new ChatModelException($"Gemini answered {(int)response.StatusCode}: {body[..Math.Min(body.Length, 500)]}");
+            if (!response.IsSuccessStatusCode)
+                throw new ChatModelException($"Gemini answered {(int)response.StatusCode}: {body[..Math.Min(body.Length, 500)]}")
+                {
+                    IsTemporary = response.StatusCode is HttpStatusCode.InternalServerError or HttpStatusCode.BadGateway
+                        or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout,
+                };
             return Parse(JsonNode.Parse(body));
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
         {
-            throw new ChatModelException("The Gemini request failed.", ex);
+            throw new ChatModelException("The Gemini request failed.", ex) { IsTemporary = ex is HttpRequestException };
         }
     }
 

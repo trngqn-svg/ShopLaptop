@@ -14,4 +14,5 @@ export interface ChatReplyDto {
   reply: string
   products: ProductSummaryDto[]
   answerId: string | null // null when the answer was not recorded
+  isBasic: boolean // true = found by word matching, no AI used
 }

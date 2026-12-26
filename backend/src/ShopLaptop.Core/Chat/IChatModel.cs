@@ -45,4 +45,8 @@ public sealed record ProductForModel(
     decimal Price, decimal FinalPrice, int? DiscountPercent, bool InStock, decimal? AverageRating, int ReviewCount, string? Description);
 
 // The message is for the server log only; clients never see it.
-public sealed class ChatModelException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class ChatModelException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    // Worth asking the same model again.
+    public bool IsTemporary { get; init; }
+}

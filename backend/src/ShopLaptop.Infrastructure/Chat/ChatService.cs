@@ -19,6 +19,8 @@ public sealed class ChatService(
     private const int MaxRecommended = 5;
     private const int MaxDescriptionLength = 300;
     private const string FixedReply = "I can't help with that. Ask me about laptops in our shop.";
+    private const string BasicReply = "Our AI assistant is busy, so here are laptops that match the words in your message.";
+    private const string BasicNoMatch = "Our AI assistant is busy, and no laptop matches the words in your message. Try a higher budget or fewer details.";
 
     private sealed record Named(int Id, string Name);
 
@@ -38,13 +40,12 @@ public sealed class ChatService(
         catch (ChatModelException ex)
         {
             logger.LogWarning(ex, "The chat model failed.");
-            throw new ChatUnavailableException();
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             logger.LogWarning("The chat model did not answer within {Seconds} seconds.", options.Value.TimeoutSeconds);
-            throw new ChatUnavailableException();
         }
+        return await BasicAnswerAsync(messages[^1].Content!, ct);
     }
 
     public async Task RecordClickAsync(Guid answerId, int productId, CancellationToken ct)
@@ -78,11 +79,30 @@ public sealed class ChatService(
         }
     }
 
+    // Without AI: a product search with the words the server knows.
+    private async Task<ChatReplyDto> BasicAnswerAsync(string message, CancellationToken ct)
+    {
+        var (brands, categories) = await NamesAsync(ct);
+        var s = BasicSearch.Read(message, [.. brands.Select(b => b.Name)], [.. categories.Select(c => c.Name)]);
+        if (s is null)
+        {
+            logger.LogWarning("No basic answer either: nothing in the message was recognised.");
+            throw new ChatUnavailableException();
+        }
+
+        logger.LogInformation("Sending a basic answer without AI.");
+        var found = (await products.ListAsync(Query(s, MaxRecommended, brands, categories), ct)).Items;
+        return new ChatReplyDto(found.Count > 0 ? BasicReply : BasicNoMatch, found, IsBasic: true);
+    }
+
+    private async Task<(List<Named> Brands, List<Named> Categories)> NamesAsync(CancellationToken ct) => (
+        await db.Brands.AsNoTracking().OrderBy(b => b.Name).Select(b => new Named(b.Id, b.Name)).ToListAsync(ct),
+        await db.Categories.AsNoTracking().OrderBy(c => c.Name).Select(c => new Named(c.Id, c.Name)).ToListAsync(ct));
+
     // Adds a record of every search it ran to searches.
     private async Task<ChatReplyDto> AnswerAsync(List<ChatMessageDto> messages, List<ChatSearch> searches, CancellationToken ct)
     {
-        var brands = await db.Brands.AsNoTracking().OrderBy(b => b.Name).Select(b => new Named(b.Id, b.Name)).ToListAsync(ct);
-        var categories = await db.Categories.AsNoTracking().OrderBy(c => c.Name).Select(c => new Named(c.Id, c.Name)).ToListAsync(ct);
+        var (brands, categories) = await NamesAsync(ct);
         var instructions = Instructions(brands, categories);
 
         var exchanges = new List<ToolExchange>();
@@ -117,9 +137,7 @@ public sealed class ChatService(
         IReadOnlyList<ProductSummaryDto> items;
         try
         {
-            var page = await products.ListAsync(new ProductQuery(
-                1, MaxSearchResults, s.Q, Ids(s.Brand, brands), Ids(s.Category, categories), s.MinPrice, s.MaxPrice,
-                s.Cpu, s.Gpu, s.RamGb, s.StorageGb, s.Sort, IncludeInactive: false, s.OnSale), ct);
+            var page = await products.ListAsync(Query(s, MaxSearchResults, brands, categories), ct);
             searches.Add(ChatRules.ToRecord(s, page.TotalCount));
             items = page.Items;
         }
@@ -135,6 +153,10 @@ public sealed class ChatService(
             p.Id, p.Name, p.Brand.Name, p.Category.Name, p.Cpu, p.Gpu, p.RamGb, p.StorageGb, p.ScreenInches,
             p.Price, p.FinalPrice, p.DiscountPercent, p.Stock > 0, p.AverageRating, p.ReviewCount, descriptions.GetValueOrDefault(p.Id)))]);
     }
+
+    private static ProductQuery Query(ProductSearch s, int pageSize, List<Named> brands, List<Named> categories) => new(
+        1, pageSize, s.Q, Ids(s.Brand, brands), Ids(s.Category, categories), s.MinPrice, s.MaxPrice,
+        s.Cpu, s.Gpu, s.RamGb, s.StorageGb, s.Sort, IncludeInactive: false, s.OnSale);
 
     // No names = no filter. Names the shop does not have become an id that matches nothing.
     private static int[]? Ids(string[]? names, List<Named> known) => names is not { Length: > 0 }

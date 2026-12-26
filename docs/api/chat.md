@@ -32,7 +32,38 @@ Out of scope for this version: reading the recorded data (the AI Insights page g
 - It sees active products only, for every caller, Admins included.
 - Per product, the model gets: id, name, brand, category, specs, `price`, `finalPrice`, `discountPercent`, whether it is in stock, rating, and the first 300 characters of the description. It never gets the exact stock count, sale dates, review texts, or any user or order data.
 - Filters that `listProducts` would refuse give the model an error message, so it can search again. The caller never gets a 400 for them.
-- At most 3 calls to Gemini per message. The last one must produce the answer.
+- At most 3 answered calls to Gemini per message. The last one must produce the answer. Failed calls come on top, at most 2 ([when Gemini fails](#when-gemini-fails)).
+
+### When Gemini fails
+
+The visitor should still get laptops when Gemini is busy or its free quota is used up. Each step is tried only when the one before failed:
+
+1. **The same model once more**, after 1 second, when the failure is temporary: Gemini answered 500, 502, 503 or 504, or could not be reached. At most once per message.
+2. **The second model**, `Gemini__FallbackModel`, after any other failure or when step 1 failed too. It continues the same conversation, keeps the searches already done, and is used for the rest of this message. The next message starts with the main model again.
+   - Used-up quota (429) goes here at once: waiting a second does not help. Google counts the free quota per project **and per model**, so the second model has its own ([rate limits](https://aistudio.google.com/docs/rate-limits)). More keys in one project would not add any.
+   - A call to the main model that takes longer than 12 seconds counts as failed, so there is time left for this step. It is not repeated.
+   - An empty setting skips this step.
+3. **A basic answer without AI**, when both models failed, there is no API key, or the 30 seconds are over: a normal product search with what the server recognises in the visitor's last message.
+4. **503**, when it recognises nothing. A list of random laptops would not be an answer.
+
+The app never switches to a paid quota by itself. Each step is logged with its reason, without message texts.
+
+**Basic answer**
+
+It reads the last message only, ignoring upper and lower case, and recognises:
+
+| What | How it is written | Filter |
+|------|-------------------|--------|
+| Brand, category | a name the shop has, as a whole word | brand, category |
+| Use | "game" → Gaming; "văn phòng", "mỏng nhẹ", "office" → Ultrabook, when the shop has that category | category |
+| Price | a number followed by "triệu", "tr", "m" or "million", or a full amount from 1000000 such as 30.000.000 | maximum price. After "trên", "từ", "over", "above" or "from": minimum price. Two amounts, such as "20-30 triệu": both |
+| Memory | a number followed by "GB": 8, 16, 32, 64 are RAM; 256, 512 are storage; "1TB", "2TB" are storage | RAM, storage |
+| Graphics card | "RTX" or "GTX" with 4 digits | GPU |
+
+- All filters combine with AND, several values of one kind with OR, as in `listProducts`. "Not" is not understood: "không thích Dell" finds Dell. The client therefore says that no AI was used.
+- Up to 5 active products, highest final price first when there is a maximum price, otherwise newest first.
+- `isBasic` = true. `reply` is fixed: "Our AI assistant is busy, so here are laptops that match the words in your message.", or without a match "Our AI assistant is busy, and no laptop matches the words in your message. Try a higher budget or fewer details."
+- It counts towards the daily limit. It is **not recorded** (`answerId` = `null`): the AI Insights numbers describe what the assistant understood, not a word list.
 
 **Facts come from the database**: the model returns its text plus the ids of the products it recommends. The server keeps only ids that `searchProducts` returned for this message, then reads those products again. The product cards (`products`) are therefore always real and current. The text is written by the model and can be wrong; the client says so.
 
@@ -41,17 +72,18 @@ Out of scope for this version: reading the recorded data (the AI Insights page g
 - Email addresses and Vietnamese phone numbers (`0` or `+84` followed by 9 digits, with or without spaces, dots or dashes) in any message are replaced with `[removed]` before it is sent. This is best effort: names and addresses are not detected.
 - Message texts are not written to the logs.
 
-**Configuration**: `Gemini__ApiKey` and `Gemini__Model` in `backend/.env`. The default model is `gemini-3.6-flash`. Without a key the app still starts, and this endpoint returns 503. The key is never logged and never reaches the frontend.
+**Configuration**: `Gemini__ApiKey`, `Gemini__Model` and `Gemini__FallbackModel` in `backend/.env`. The default model is `gemini-3.6-flash`, the default second model is `gemini-3.5-flash-lite`. Use two different models. Without a key the app still starts, and this endpoint gives basic answers only. The key is never logged and never reaches the frontend.
 
 **Client requirements**
 - Before the first message, show: "Answers come from AI and can be wrong. Messages are processed by Google and may be read by reviewers, so don't share personal information. For ages 18 and over."
 - After that text, show: "We record the filters used and the laptops suggested, never your messages or who you are."
 - When the visitor opens a suggested product, or adds it to the cart from its card, call `recordChatClick` in the background. A failure is ignored: it never delays or blocks the visitor. Skip the call when `answerId` is `null`.
+- Mark an answer with `isBasic` = true as "Automatic answer, no AI used".
 - Show `reply` as plain text, never as HTML. Show `products` with the shared product card.
 
 ### What is recorded
 
-So the shop can learn what visitors look for, each **answered** message (200) adds one `ChatAnswer`, one `ChatSearch` per search the model ran, and one `ChatSuggestion` per product in the reply.
+So the shop can learn what visitors look for, each message **answered by the assistant** (200, `isBasic` = false) adds one `ChatAnswer`, one `ChatSearch` per search the model ran, and one `ChatSuggestion` per product in the reply.
 
 | Table | Columns |
 |-------|---------|
@@ -85,11 +117,12 @@ ChatRequest:
 
 ChatReplyDto:
   type: object
-  required: [reply, products, answerId]
+  required: [reply, products, answerId, isBasic]
   properties:
     reply:    { type: string, minLength: 1, maxLength: 4000, description: "Plain text, in the language of the last message. Longer model text is cut" }
     products: { type: array, maxItems: 5, items: { $ref: ProductSummaryDto }, description: "In recommended order, no duplicates. Empty when nothing is recommended" }
     answerId: { type: [string, "null"], format: uuid, description: "For recordChatClick. null when the answer was not recorded" }
+    isBasic:  { type: boolean, description: "true = a basic answer without AI" }
 ```
 
 `ProductSummaryDto` is the shape in [products.md](products.md#schemas).
@@ -119,10 +152,10 @@ requestBody:
 
 | Status | When | Body | Headers |
 |--------|------|------|---------|
-| 200 | answered, also when no product fits or the model refuses | `ChatReplyDto` | |
+| 200 | answered, also when no product fits, the model refuses, or by a [basic answer](#when-gemini-fails) | `ChatReplyDto` | |
 | 400 | body fails validation | ProblemDetails + `errors.messages` | |
 | 429 | the caller's daily limit is used up | ProblemDetails, `title` = "You have reached today's chat limit." | `Retry-After`: seconds until the count restarts |
-| 503 | no API key, Gemini's free quota is used up, Gemini fails, or no answer within 30 seconds | ProblemDetails, `title` = "The assistant is unavailable right now." | |
+| 503 | no answer from either model within 30 seconds or no API key, **and** the message has nothing a basic answer recognises | ProblemDetails, `title` = "The assistant is unavailable right now." | |
 
 **Business rules**
 - Order of checks: validation, then the daily limit, then Gemini. A 400 does not count and does not call Gemini.
@@ -151,8 +184,8 @@ Tests replace the Gemini client with a scripted fake. They never use the network
 | CHAT-SEND-11 | guest limit 2 | a guest POSTs an invalid body, then 3 valid ones | 400, 200, 200, then 429 with the title above and `Retry-After` > 0; the model was called for 2 messages |
 | CHAT-SEND-12 | guest limit 1, user limit 2 | a guest uses up the limit; users A and B then POST twice each from the same IP | 200 for all four; A's third is 429 |
 | CHAT-SEND-13 | — | POST with an invalid token | 200, counted as a guest |
-| CHAT-SEND-14 | the model client reports quota used up, then an error, then a timeout | POST each time | 503 each time with the title above and no provider details in the body |
-| CHAT-SEND-15 | no API key configured | POST | 503, same `title` |
+| CHAT-SEND-14 | the model client reports quota used up, then an error, then a timeout | POST a message with nothing to recognise each time | 503 each time with the title above and no provider details in the body |
+| CHAT-SEND-15 | no API key configured | POST a message with nothing to recognise | 503, same `title` |
 | CHAT-SEND-16 | the model returns no text | POST | 200 with the fixed reply above, `products` = `[]` |
 | CHAT-SEND-17 | the model asks for a search on every call | POST | at most 3 model calls, then the answer or the fixed reply |
 | CHAT-SEND-18 | the model returns 5000 characters | POST | 200, `reply` has 4000 characters |
@@ -163,9 +196,30 @@ Tests replace the Gemini client with a scripted fake. They never use the network
 | CHAT-SEND-23 | the model answers without searching; then returns no text | POST each | `answerId` set both times, each an answer without searches or suggestions |
 | CHAT-SEND-24 | the model searches with `minPrice` above `maxPrice`, then with no filter | POST | only the second search is recorded |
 | CHAT-SEND-25 | an Admin token | POST | 200 with products, `answerId` = `null`, all three tables empty |
-| CHAT-SEND-26 | — | POST an invalid body; POST while the model fails; POST over the daily limit | 400, 503, 429; all three tables empty |
+| CHAT-SEND-26 | — | POST an invalid body; POST a message with nothing to recognise while the model fails; POST over the daily limit | 400, 503, 429; all three tables empty |
 | CHAT-SEND-27 | writing to the chat tables fails | POST | 200 with the reply and products, `answerId` = `null` |
 | CHAT-SEND-28 | the model searches with a 60-character GPU name and 12 brands | POST | the GPU is cut to 50 characters and the first 10 brands are kept |
+
+**Acceptance criteria: when Gemini fails**
+
+CHAT-FALL-01 to 06 and 14 run the real Gemini client against canned HTTP responses, with models "main" and "second" and no real waiting. The others use the scripted fake.
+
+| ID | Given | When | Then |
+|----|-------|------|------|
+| CHAT-FALL-01 | main answers 503, then normally | POST | 200, the AI's text, `isBasic` = false; main was called twice, second never |
+| CHAT-FALL-02 | main answers 503 twice; second answers | POST | 200, `isBasic` = false, `answerId` set; second was called once |
+| CHAT-FALL-03 | main answers 429; then 404; second answers | POST each | 200 both times; main was called once per message |
+| CHAT-FALL-04 | main asks for a search, then answers 429; second answers and recommends P1 from that search | POST, then POST again | 200 with P1; second received the search and its results; one recorded search; the next message calls main first |
+| CHAT-FALL-05 | main answers 503, then asks for a search, then 503 | POST | second is called next: only one retry per message |
+| CHAT-FALL-06 | main answers 429 and there is no second model; then both answer 429 | POST "laptop Asus" each time | 200 each time, `isBasic` = true |
+| CHAT-FALL-07 | the model fails; an Asus gaming laptop at 28 million and one at 35 million, a Dell at 20 million | POST "Laptop ASUS chơi game dưới 30 triệu" | 200, `isBasic` = true, `answerId` = `null`, the first fixed text, `products` = the Asus at 28 million; the three chat tables empty |
+| CHAT-FALL-08 | the model fails; laptops at 15, 25 and 35 million | POST "dưới 30 triệu"; "trên 20tr"; "20-30 triệu"; "over 30.000.000"; "30m" | 25, 15; 35, 25; 25; 35; 25, 15, in that order (newest first is 35, 25, 15) |
+| CHAT-FALL-09 | the model fails; laptops with 16 GB + 512 GB + RTX 4060, and 32 GB + 1 TB + RTX 4070 | POST "RAM 16GB"; "ssd 1TB"; "rtx4070"; "16GB hoặc 32GB" | the first; the second; the second; both |
+| CHAT-FALL-10 | the model fails; 6 active Asus laptops and one hidden | POST "asus" | 5 products, none hidden |
+| CHAT-FALL-11 | the model fails | POST "Asus dưới 5 triệu" (no match) | 200, `isBasic` = true, the second fixed text, `products` = `[]` |
+| CHAT-FALL-12 | the model fails | POST "Dellicious"; "call 0912 345 678"; a first message "Asus" followed by an answer and "còn gì nữa không?" | 503 each time |
+| CHAT-FALL-13 | guest limit 1, the model fails | a guest POSTs "asus" twice | 200, then 429 |
+| CHAT-FALL-14 | main does not answer in time; second answers | POST | 200, `isBasic` = false; main was called once |
 
 ---
 
@@ -208,7 +262,13 @@ parameters:
 
 ## Open questions
 
-None. Decided on 2026-12-26 for the recording:
+None. Decided on 2026-12-26 for [when Gemini fails](#when-gemini-fails):
+
+1. **A second free model** takes over. It has its own free quota and still understands the visitor. Its limits are in [AI Studio](https://aistudio.google.com/rate-limit); this contract does not know them.
+2. **When both are used up, a basic answer without AI**, instead of leaving the visitor with a 503.
+3. **Basic answers are left out of AI Insights.** Otherwise a wrong word match would look like demand.
+
+Decided on 2026-12-26 for the recording:
 - Brand, category, CPU and GPU are kept as the model wrote them, cleaned as described. Keeping only values the shop knows would be stricter on privacy, but would hide the demand for products it lacks, which is the main use of this data.
 - Admins are left out. To add data for a demo, chat as a guest or a customer.
 - Nothing is deleted automatically, because nothing in it points to a person. Decide again before a real launch.
@@ -224,3 +284,4 @@ Decided on 2026-12-25 for this course project demo:
 |------|--------|-------------------------|
 | 2026-12-25 | Initial contract, `Approved` | the `test(chat)` commit |
 | 2026-12-26 | Record searches, suggestions and clicks: `answerId`, `recordChatClick`, CHAT-SEND-20 to 28, CHAT-CLICK-01 to 04. `Approved` | the `test(chat)` commit of that day |
+| 2026-12-26 | When Gemini fails: retry, second model, basic answer (`isBasic`), CHAT-FALL-01 to 14; CHAT-SEND-14, 15, 26 say which message they send. `Approved` | the `test(chat)` fallback commit |
