@@ -2,5 +2,5 @@ import { createCategory, deleteCategory, getCategories, updateCategory } from '.
 import { NamedResourcePage } from './NamedResourcePage'
 
 export function AdminCategoriesPage() {
-  return <NamedResourcePage title="Categories" noun="category" queryKey="categories" list={getCategories} create={createCategory} update={updateCategory} remove={deleteCategory} />
+  return <NamedResourcePage title="Categories" label="Category" queryKey="categories" productFilter="categoryId" idOf={(p) => p.category.id} list={getCategories} create={createCategory} update={updateCategory} remove={deleteCategory} />
 }

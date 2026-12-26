@@ -2,5 +2,5 @@ import { createBrand, deleteBrand, getBrands, updateBrand } from '../../api/bran
 import { NamedResourcePage } from './NamedResourcePage'
 
 export function AdminBrandsPage() {
-  return <NamedResourcePage title="Brands" noun="brand" queryKey="brands" list={getBrands} create={createBrand} update={updateBrand} remove={deleteBrand} />
+  return <NamedResourcePage title="Brands" label="Brand" queryKey="brands" productFilter="brandId" idOf={(p) => p.brand.id} list={getBrands} create={createBrand} update={updateBrand} remove={deleteBrand} />
 }

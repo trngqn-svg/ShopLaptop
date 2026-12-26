@@ -1,0 +1,35 @@
+import { TriangleAlert } from 'lucide-react'
+import { useId } from 'react'
+import { Button } from './Button'
+import { Modal } from './Modal'
+
+interface Props {
+  open: boolean
+  busy?: boolean
+  title: string
+  text: string // what happens if they go on
+  confirmLabel: string
+  busyLabel?: string
+  cancelLabel?: string
+  onConfirm: () => void
+  onClose: () => void
+}
+
+export function ConfirmDialog({ open, busy = false, title, text, confirmLabel, busyLabel = confirmLabel, cancelLabel = 'Cancel', onConfirm, onClose }: Props) {
+  const id = useId()
+  return (
+    <Modal open={open} busy={busy} labelledBy={`${id}-title`} describedBy={`${id}-text`} onClose={onClose}>
+      <div className="flex flex-col items-center gap-2 p-6 text-center">
+        <span className="mb-2 inline-flex rounded-full bg-danger-soft p-3 text-danger">
+          <TriangleAlert aria-hidden="true" className="size-6" />
+        </span>
+        <h2 id={`${id}-title`} className="text-lg font-semibold wrap-anywhere">{title}</h2>
+        <p id={`${id}-text`} className="text-sm text-ink-muted">{text}</p>
+        <div className="mt-4 flex w-full gap-3 *:flex-1 max-sm:flex-col">
+          <Button variant="secondary" disabled={busy} onClick={onClose}>{cancelLabel}</Button>
+          <Button variant="danger" loading={busy} onClick={onConfirm}>{busy ? busyLabel : confirmLabel}</Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
