@@ -26,7 +26,7 @@ public static class AiInsightsRules
         Texts(answers, s => s.Brands, v => shop.Any(p => Same(p.Brand, v))),
         Texts(answers, s => s.Categories, v => shop.Any(p => Same(p.Category, v))),
         Texts(answers, s => s.Cpu is null ? [] : [s.Cpu], v => shop.Any(p => Contains(p.Cpu, v))),
-        Texts(answers, s => s.Gpus, v => shop.Any(p => Contains(p.Gpu, v))),
+        Texts(answers, s => s.Gpus, v => shop.Any(p => Contains(p.Gpu, v) || GpuName.Comparer.Equals(p.Gpu ?? "", v)), GpuName.Comparer, GpuName.HasSeries),
         Numbers(answers, s => s.RamGb, v => shop.Any(p => p.RamGb == v)),
         Numbers(answers, s => s.StorageGb, v => shop.Any(p => p.StorageGb == v)));
 
@@ -51,9 +51,10 @@ public static class AiInsightsRules
                 x.Search.RamGb, x.Search.StorageGb, x.Search.MinPrice, x.Search.MaxPrice, x.Search.OnSale, x.Search.HasText))];
 
     private static IReadOnlyList<DemandValueDto> Texts(
-        IReadOnlyList<ChatAnswer> answers, Func<ChatSearch, string[]> values, Func<string, bool> inShop) =>
-        [.. Count(answers, values, StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Spelling: MostUsed(g.Values), g.Answers, g.NoMatch))
+        IReadOnlyList<ChatAnswer> answers, Func<ChatSearch, string[]> values, Func<string, bool> inShop,
+        IEqualityComparer<string>? comparer = null, Func<string, bool>? preferred = null) =>
+        [.. Count(answers, values, comparer ?? StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Spelling: MostUsed(preferred is not null && g.Values.Any(preferred) ? [.. g.Values.Where(preferred)] : g.Values), g.Answers, g.NoMatch))
             .OrderByDescending(v => v.Answers).ThenBy(v => v.Spelling, StringComparer.OrdinalIgnoreCase)
             .Take(ListLength)
             .Select(v => new DemandValueDto(v.Spelling, v.Answers, v.NoMatch, inShop(v.Spelling)))];

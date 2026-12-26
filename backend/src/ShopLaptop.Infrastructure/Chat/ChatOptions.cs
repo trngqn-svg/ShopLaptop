@@ -13,4 +13,7 @@ public sealed class GeminiOptions
 {
     public string ApiKey { get; init; } = "";
     public string Model { get; init; } = "gemini-3.6-flash";
+    public string FallbackModel { get; init; } = "gemini-3.5-flash-lite"; // empty = none
+    public int RetryDelaySeconds { get; init; } = 1;
+    public int MainTimeoutSeconds { get; init; } = 12;
 }
