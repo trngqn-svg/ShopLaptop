@@ -1,24 +1,21 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Button } from '../Button'
-import { TextAreaField } from '../TextAreaField'
+import { SendHorizontal } from 'lucide-react'
+import { useState, type KeyboardEvent, type RefObject } from 'react'
 
 interface Props {
   busy: boolean
-  // Calls onFail when the message could not be answered, so its text can be put back.
-  onSend: (text: string, onFail: () => void) => void
+  inputRef: RefObject<HTMLTextAreaElement | null>
+  onSend: (text: string) => void
 }
 
-export function ChatForm({ busy, onSend }: Props) {
+export function ChatForm({ busy, inputRef, onSend }: Props) {
   const [text, setText] = useState('')
-  const formRef = useRef<HTMLFormElement>(null)
-
-  useEffect(() => formRef.current?.querySelector('textarea')?.focus(), [])
+  const message = text.trim()
 
   const submit = () => {
-    const message = text.trim()
     if (busy || !message) return
     setText('')
-    onSend(message, () => setText((current) => current || message))
+    onSend(message)
+    inputRef.current?.focus() // the send button is disabled now and would lose focus
   }
 
   // Enter sends, Shift+Enter starts a new line. While an input method (such as Telex) composes, Enter belongs to it.
@@ -29,9 +26,29 @@ export function ChatForm({ busy, onSend }: Props) {
   }
 
   return (
-    <form ref={formRef} onSubmit={(e) => { e.preventDefault(); submit() }} className="flex flex-col gap-2 border-t border-border p-4">
-      <TextAreaField id="chat-message" label="Your message" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
-      <Button type="submit" loading={busy}>{busy ? 'Thinking…' : 'Send'}</Button>
+    <form onSubmit={(e) => { e.preventDefault(); submit() }} className="shrink-0 border-t border-border p-3">
+      <div className="flex items-end gap-1 rounded-panel border border-border bg-surface p-1 transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 hover:border-ink-muted motion-reduce:transition-none">
+        {/* Grows with its text; a browser without field-sizing scrolls instead. 16px on phones, so iOS does not zoom in. */}
+        <textarea
+          ref={inputRef}
+          aria-label="Message"
+          placeholder="Ask me about laptops..."
+          rows={1}
+          maxLength={500}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+          className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-ink-muted sm:text-sm"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={busy || !message}
+          className="cursor-pointer rounded-full bg-primary p-2.5 text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted"
+        >
+          <SendHorizontal aria-hidden="true" className="size-4" />
+        </button>
+      </div>
     </form>
   )
 }
