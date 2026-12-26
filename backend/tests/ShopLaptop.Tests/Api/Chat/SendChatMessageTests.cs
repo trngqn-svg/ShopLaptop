@@ -373,7 +373,7 @@ public class SendChatMessageTests(ApiFactory factory) : ChatTestBase(factory)
         AssertColumns(searches, "Id", "AnswerId", "Brands", "Categories", "Cpu", "Gpus", "RamGb", "StorageGb", "MinPrice", "MaxPrice", "OnSale", "HasText", "ResultCount");
         AssertColumns(suggestions, "AnswerId", "ProductId", "Position", "ClickedAt");
         var values = answers.Concat(searches).Concat(suggestions).SelectMany(row => row!.AsObject()).Select(c => c.Value)
-            .SelectMany(v => v is JsonArray list ? list : [v]).Select(v => v?.ToString() ?? "").ToList();
+            .SelectMany(v => v is JsonArray list ? list.ToArray() : new[] { v }).Select(v => v?.ToString() ?? "").ToList();
         Assert.All(["Lan", "học tập", "Chào", "example.com", "lan.private", auth.User.Id],
             secret => Assert.DoesNotContain(values, v => v.Contains(secret, StringComparison.OrdinalIgnoreCase)));
     }
