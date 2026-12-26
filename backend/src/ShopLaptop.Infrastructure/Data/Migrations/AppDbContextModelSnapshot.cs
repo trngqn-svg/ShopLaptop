@@ -387,6 +387,99 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                     b.ToTable("ProductImages");
                 });
 
+            modelBuilder.Entity("ShopLaptop.Core.Chat.ChatAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ChatAnswers");
+                });
+
+            modelBuilder.Entity("ShopLaptop.Core.Chat.ChatSearch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("AnswerId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("Brands")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("Categories")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Cpu")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.PrimitiveCollection<string[]>("Gpus")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("HasText")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("MaxPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("MinPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("OnSale")
+                        .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<int[]>("RamGb")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<int>("ResultCount")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("StorageGb")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnswerId");
+
+                    b.ToTable("ChatSearches");
+                });
+
+            modelBuilder.Entity("ShopLaptop.Core.Chat.ChatSuggestion", b =>
+                {
+                    b.Property<Guid>("AnswerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ClickedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("AnswerId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ChatSuggestions");
+                });
+
             modelBuilder.Entity("ShopLaptop.Core.Favorites.Favorite", b =>
                 {
                     b.Property<string>("UserId")
@@ -750,6 +843,30 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ShopLaptop.Core.Chat.ChatSearch", b =>
+                {
+                    b.HasOne("ShopLaptop.Core.Chat.ChatAnswer", null)
+                        .WithMany("Searches")
+                        .HasForeignKey("AnswerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShopLaptop.Core.Chat.ChatSuggestion", b =>
+                {
+                    b.HasOne("ShopLaptop.Core.Chat.ChatAnswer", null)
+                        .WithMany("Suggestions")
+                        .HasForeignKey("AnswerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ShopLaptop.Core.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ShopLaptop.Core.Favorites.Favorite", b =>
                 {
                     b.HasOne("ShopLaptop.Core.Catalog.Product", "Product")
@@ -828,6 +945,13 @@ namespace ShopLaptop.Infrastructure.Data.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("ShopLaptop.Core.Chat.ChatAnswer", b =>
+                {
+                    b.Navigation("Searches");
+
+                    b.Navigation("Suggestions");
                 });
 
             modelBuilder.Entity("ShopLaptop.Core.Orders.Order", b =>
