@@ -53,7 +53,7 @@ export function AdminOrderDetailPage() {
       </div>
       <div className={adminOrderGrid}>
         <div className="flex min-w-0 flex-col gap-6">
-          <AdminOrderStatus status={o.status} />
+          <AdminOrderStatus order={o} />
           <SectionCard title="Order Items">
             <ul className="-my-4 divide-y divide-border">
               {o.items.map((item) => <OrderItemRow key={item.productId} item={item} admin />)}
