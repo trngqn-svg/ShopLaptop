@@ -25,10 +25,10 @@ public class OrdersController(IOrderService service) : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<OrderSummaryDto>>> List(
-        string? status, int page = 1, int pageSize = 20, bool all = false, CancellationToken ct = default)
+        string? status, int page = 1, int pageSize = 20, bool all = false, string? userId = null, CancellationToken ct = default)
     {
         if (all && !IsAdmin) return Forbid();
-        return await service.ListAsync(UserId, new OrderQuery(page, pageSize, status, all), ct);
+        return await service.ListAsync(UserId, new OrderQuery(page, pageSize, status, all, userId), ct);
     }
 
     [HttpGet("{id:int}")]

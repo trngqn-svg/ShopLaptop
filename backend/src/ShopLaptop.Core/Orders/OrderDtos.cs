@@ -33,4 +33,4 @@ public sealed class UpdateOrderStatusRequest
     public string? Status { get; init; }
 }
 
-public sealed record OrderQuery(int Page = 1, int PageSize = 20, string? Status = null, bool All = false);
+public sealed record OrderQuery(int Page = 1, int PageSize = 20, string? Status = null, bool All = false, string? UserId = null);

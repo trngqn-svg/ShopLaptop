@@ -16,7 +16,7 @@ public sealed class AuthService(AppDbContext db, UserManager<AppUser> users, Ses
     public async Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         var fullName = request.FullName.Trim();
-        var user = new AppUser { UserName = request.Email, Email = request.Email, FullName = fullName };
+        var user = new AppUser { UserName = request.Email, Email = request.Email, FullName = fullName, CreatedAt = DateTime.UtcNow };
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         ThrowIfFailed(await users.CreateAsync(user, request.Password));

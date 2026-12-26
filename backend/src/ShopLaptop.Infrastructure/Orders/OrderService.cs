@@ -74,9 +74,12 @@ public sealed class OrderService(AppDbContext db) : IOrderService
     {
         new PageQuery(q.Page, q.PageSize).EnsureValid();
         OrderStatus? status = q.Status is null ? null : OrderRules.ParseStatus(q.Status);
+        if (q.UserId is not null && !q.All)
+            throw new ValidationException(new Dictionary<string, string[]> { ["userId"] = ["userId needs all=true."] });
 
         var orders = db.Orders.AsNoTracking();
         if (!q.All) orders = orders.Where(o => o.UserId == userId);
+        else if (q.UserId is not null) orders = orders.Where(o => o.UserId == q.UserId);
         if (status is not null) orders = orders.Where(o => o.Status == status);
 
         var total = await orders.CountAsync(ct);

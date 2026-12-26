@@ -33,7 +33,7 @@ public static class IdentitySeeder
         if ((await users.GetUsersInRoleAsync(Roles.Admin)).Count > 0) return;
         ct.ThrowIfCancellationRequested();
 
-        var admin = new AppUser { UserName = email, Email = email, EmailConfirmed = true, FullName = "Administrator" };
+        var admin = new AppUser { UserName = email, Email = email, EmailConfirmed = true, FullName = "Administrator", CreatedAt = DateTime.UtcNow };
         Check(await users.CreateAsync(admin, password), "create seed admin");
         Check(await users.AddToRoleAsync(admin, Roles.Admin), "add seed admin to Admin role");
     }
