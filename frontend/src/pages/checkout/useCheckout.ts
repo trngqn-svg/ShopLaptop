@@ -5,6 +5,8 @@ import { createOrder } from '../../api/orders'
 import { useCart } from '../../hooks/useCart'
 import { fieldErrors } from '../../lib/problem'
 import { JUST_PLACED } from '../orders/orderNavigation'
+import { promotionMessage } from './promotionMessage'
+import { PREVIEW_KEY, usePromotionCode } from './usePromotionCode'
 
 export interface ShippingInfo {
   shippingName: string
@@ -18,9 +20,18 @@ export function useCheckout() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
+  const promotion = usePromotionCode(lines)
+  const discount = promotion.applied?.discount ?? 0
+  const total = subtotal - discount
+
   const mutation = useMutation({
     mutationFn: (shipping: ShippingInfo) =>
-      createOrder({ ...shipping, expectedTotal: subtotal, items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) }),
+      createOrder({
+        ...shipping,
+        promotionCode: promotion.applied?.code ?? null,
+        expectedTotal: total,
+        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+      }),
     onSuccess: (order) => {
       clear()
       queryClient.invalidateQueries({ queryKey: ['orders'] })
@@ -29,7 +40,12 @@ export function useCheckout() {
       navigate(`/orders/${order.id}`, { replace: true, state: JUST_PLACED })
     },
     onError: (e) => {
-      if (e instanceof ApiError && e.problem.total !== undefined) queryClient.invalidateQueries({ queryKey: ['product'] }) // reload cart prices
+      if (!(e instanceof ApiError)) return
+      if (e.problem.reasonCode) promotion.clear() // show the full total, so the customer decides again
+      if (e.problem.total !== undefined) {
+        queryClient.invalidateQueries({ queryKey: ['product'] }) // reload cart prices
+        queryClient.invalidateQueries({ queryKey: [PREVIEW_KEY] }) // or the code changed
+      }
     },
   })
 
@@ -43,10 +59,18 @@ export function useCheckout() {
   // items[i].productId errors point at cart lines by index, in the order they were sent.
   const unavailableProducts = lines.filter((_, i) => fields[`items[${i}].productId`]).map((l) => l.name)
   const shippingErrors = { shippingName: fields.shippingName, shippingPhone: fields.shippingPhone, shippingAddress: fields.shippingAddress }
-  const known = changedTotal !== undefined || shortProducts.length > 0 || unavailableProducts.length > 0 || Object.values(shippingErrors).some(Boolean)
+  const refusedCode = error instanceof ApiError && error.problem.reasonCode ? promotionMessage(error) : undefined
+  const known = refusedCode !== undefined || changedTotal !== undefined || shortProducts.length > 0 || unavailableProducts.length > 0 || Object.values(shippingErrors).some(Boolean)
 
   return {
-    placeOrder: mutation.mutate,
+    promotion,
+    subtotal,
+    discount,
+    total,
+    refusedCode,
+    placeOrder: (shipping: ShippingInfo) => {
+      if (!promotion.blocksOrder()) mutation.mutate(shipping)
+    },
     isPlacing: mutation.isPending,
     isPlaced: mutation.isSuccess,
     shippingErrors,

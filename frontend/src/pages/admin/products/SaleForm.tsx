@@ -3,17 +3,10 @@ import { updateProductSale } from '../../../api/products'
 import { Button } from '../../../components/Button'
 import { FormField } from '../../../components/FormField'
 import { useAdminMutation } from '../../../hooks/useAdminMutation'
+import { fromDateInput, toDateInput } from '../../../lib/dateInput'
 import { fieldErrors } from '../../../lib/problem'
 import type { ProductSaleDto } from '../../../types/catalog'
 import { SectionCard } from '../SectionCard'
-
-// <input type="datetime-local"> works in the browser's time zone; the API works in UTC.
-const toInput = (iso: string | null) => {
-  if (!iso) return ''
-  const date = new Date(iso)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
-}
-const toIso = (local: string) => (local ? new Date(local).toISOString() : null)
 
 interface Props {
   productId: number
@@ -26,8 +19,8 @@ export function SaleForm({ productId, sale, onDirtyChange }: Props) {
   const [saved, setSaved] = useState({
     isEnabled: sale.isEnabled,
     salePrice: sale.salePrice === null ? '' : String(sale.salePrice),
-    startsAt: toInput(sale.startsAt),
-    endsAt: toInput(sale.endsAt),
+    startsAt: toDateInput(sale.startsAt),
+    endsAt: toDateInput(sale.endsAt),
   })
   const [v, setV] = useState(saved)
   const save = useAdminMutation({
@@ -35,8 +28,8 @@ export function SaleForm({ productId, sale, onDirtyChange }: Props) {
       updateProductSale(productId, {
         isEnabled: values.isEnabled,
         salePrice: values.salePrice === '' ? null : Number(values.salePrice),
-        startsAt: toIso(values.startsAt),
-        endsAt: toIso(values.endsAt),
+        startsAt: fromDateInput(values.startsAt),
+        endsAt: fromDateInput(values.endsAt),
       }),
     refresh: ['products', 'product'],
     done: () => 'The sale was saved',
