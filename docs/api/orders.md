@@ -57,6 +57,17 @@ Orders placed at checkout. Payment is cash on delivery only, so an order is just
 
 **Timestamps**: `createdAt` is UTC, set by the server.
 
+### Status history
+
+Every order keeps the list of its statuses: which one, since when, and who set it. There is no new endpoint: `OrderDto` gets the field `statusHistory`, so `createOrder`, `getOrder`, `cancelOrder` and `updateOrderStatus` all return it. The order lists do not.
+
+- Table `OrderStatusChanges`: `Id`, `OrderId` (FK, cascade delete), `Status` (stored as string), `ActorId` (FK to user), `ChangedAt` (UTC, server time). Rows are only added, never changed or removed.
+- Placing an order adds `Pending`, with `ChangedAt` = the order's `createdAt` and the buyer as actor. Every later transition adds one row, **in the same transaction** as the status change: a refused or failed change adds nothing.
+- **Who sees whom**: `changedBy` is the actor's current full name for an Admin caller, and always `null` for anyone else, so customers never learn the names of staff. `byCustomer` is there for everyone, so the customer can tell "cancelled by you" from "cancelled by the shop".
+- **Orders placed before this feature**: the migration adds their `Pending` row from `createdAt` and the buyer, both known facts. The times of their later steps were never recorded and are not made up. So such an order can be `Delivered` while its history holds only `Pending`. **`status` always says where the order is now**; the history only adds times.
+
+**Client requirements**: the order pages of customers and Admins show the time under each step that has one, and nothing under a step without one. A cancelled order shows when it was cancelled and by whom ("you", "the customer" or "the shop"; Admins also see the name). An Admin sees the name for every step.
+
 ## Schemas
 
 ```yaml
@@ -74,9 +85,18 @@ OrderItemDto:
     quantity:    { type: integer, example: 2 }
     lineTotal:   { type: number, format: decimal, example: 2998.00 }
 
+OrderStatusChangeDto:
+  type: object
+  required: [status, changedAt, byCustomer, changedBy]
+  properties:
+    status:     { $ref: OrderStatus }
+    changedAt:  { type: string, format: date-time }
+    byCustomer: { type: boolean, description: "The buyer did this, not the shop" }
+    changedBy:  { type: [string, "null"], example: "Administrator", description: "Full name, for Admin callers only; null for everyone else" }
+
 OrderDto:
   type: object
-  required: [id, userId, customerEmail, status, shippingName, shippingPhone, shippingAddress, total, createdAt, items]
+  required: [id, userId, customerEmail, status, shippingName, shippingPhone, shippingAddress, total, createdAt, items, statusHistory]
   properties:
     id:              { type: integer, example: 1 }
     userId:          { type: string, example: "3f2b6c1e-..." }
@@ -88,6 +108,7 @@ OrderDto:
     total:           { type: number, format: decimal, example: 2998.00 }
     createdAt:       { type: string, format: date-time }
     items:           { type: array, items: { $ref: OrderItemDto }, description: "In the order the lines were sent" }
+    statusHistory:   { type: array, items: { $ref: OrderStatusChangeDto }, description: "Oldest first. Can lack steps of orders older than this field" }
 
 OrderSummaryDto:         # list item
   type: object
@@ -173,7 +194,8 @@ requestBody:
   "items": [
     { "productId": 1, "productName": "ASUS ROG Strix G16", "unitPrice": 1499.00, "quantity": 2, "lineTotal": 2998.00 },
     { "productId": 5, "productName": "Dell XPS 13", "unitPrice": 799.00, "quantity": 1, "lineTotal": 799.00 }
-  ]
+  ],
+  "statusHistory": [{ "status": "Pending", "changedAt": "2026-12-22T10:00:00Z", "byCustomer": true, "changedBy": null }]
 }
 ```
 
@@ -340,9 +362,37 @@ Moves any order to a new status, following the transition table. Moving to `Canc
 
 ---
 
+## Acceptance criteria: status history
+
+These cover several operations, see [Status history](#status-history).
+
+| ID | Given | When | Then |
+|----|-------|------|------|
+| ORD-HIST-01 | a Customer token | POST a valid order, then GET it | both bodies have exactly one entry with exactly the fields of `OrderStatusChangeDto`: `Pending`, `changedAt` = `createdAt`, `byCustomer` = true, `changedBy` = null |
+| ORD-HIST-02 | a `Pending` order, an Admin token | PUT `Confirmed`, `Shipping`, `Delivered` | each response ends with the new status; the last one has the four statuses in order, times never going back, the last ≈ now; the three new ones have `byCustomer` = false and `changedBy` = the Admin's name |
+| ORD-HIST-03 | the order of ORD-HIST-02 | its owner GETs it | the same four entries, every `changedBy` = null |
+| ORD-HIST-04 | a `Pending` order | its owner cancels it, then an Admin GETs it | `Pending`, `Cancelled`, both `byCustomer` = true; `changedBy` is null for the owner and the customer's name for the Admin |
+| ORD-HIST-05 | a `Confirmed` order, an Admin token | PUT `Cancelled`, then its owner GETs it | the last entry is `Cancelled` with `byCustomer` = false and `changedBy` = null |
+| ORD-HIST-06 | a `Pending` order | PUT `Shipping` as Admin (409), PUT `Confirmed` as Customer (403), another customer cancels it (404) | still one entry |
+| ORD-HIST-07 | a `Pending` order, an Admin token | two PUT `Confirmed` at the same time | one 200 and one 409; exactly one `Confirmed` entry |
+| ORD-HIST-08 | writing to the history fails | Admin PUTs `Cancelled` on a `Pending` order | 500; the order is still `Pending` and no stock came back |
+| ORD-HIST-09 | an order that fails with 409 "Not enough stock." | POST | no history row in the database |
+| ORD-HIST-10 | a `Delivered` order whose history holds only `Pending` (an old order) | its owner GETs it | 200, `status` = `Delivered`, one entry |
+| ORD-HIST-11 | an Admin who placed an order themselves | the Admin cancels it through `cancelOrder` | both entries have `byCustomer` = true and `changedBy` = the Admin's name |
+
+The migration's own rows are checked by hand on the dev database, because the test database starts empty.
+
+---
+
 ## Open questions
 
-None. The defaults below were confirmed by the owner on 2026-12-22 and are now decisions:
+None. Decided by the owner on 2026-12-26 for the status history:
+
+1. **Staff names are hidden from customers.** A customer only sees whether they or the shop did it.
+2. **Existing orders get only `Pending`**, from the date they were placed. Later steps stay without a time.
+3. **The dashboard's revenue stays on the day an order was placed.** Delivered orders from before this feature have no delivery date and would drop out. Decide again once all orders of a 90-day period have a history.
+
+Decided on 2026-12-22:
 
 1. **Limits**: 1–20 lines per order, quantity 1–99 per line, duplicate `productId` lines rejected (400) rather than merged.
 2. **Unknown or inactive product → 400** (`errors["items[i].productId"]`), like an unknown `brandId` on products. Only a stock shortage is 409.
@@ -359,3 +409,4 @@ None. The defaults below were confirmed by the owner on 2026-12-22 and are now d
 | 2026-12-22 | Initial contract, `Approved` | the `test(orders)` commit |
 | 2026-12-25 | Orders charge `finalPrice`; optional `expectedTotal` check | the `test(orders)` sale commit |
 | 2026-12-26 | `listOrders` filter `userId` for the admin customer page, ORD-LIST-10 to 13 | the `test(customers)` commit |
+| 2026-12-26 | Status history: `statusHistory` on `OrderDto`, table `OrderStatusChanges`, ORD-HIST-01 to 11 | the `test(orders)` history commit |
