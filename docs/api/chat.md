@@ -75,11 +75,12 @@ It reads the last message only, ignoring upper and lower case, and recognises:
 **Configuration**: `Gemini__ApiKey`, `Gemini__Model` and `Gemini__FallbackModel` in `backend/.env`. The default model is `gemini-3.6-flash`, the default second model is `gemini-3.5-flash-lite`. Use two different models. Without a key the app still starts, and this endpoint gives basic answers only. The key is never logged and never reaches the frontend.
 
 **Client requirements**
-- Before the first message, show: "Answers come from AI and can be wrong. Messages are processed by Google and may be read by reviewers, so don't share personal information. For ages 18 and over."
-- After that text, show: "We record the filters used and the laptops suggested, never your messages or who you are."
+- Before the first message, show: "AI answers can be wrong. Google processes your messages and reviewers may read them, so don't share personal information. For ages 18 and over."
+- Below that text, behind "What we record": "We record the filters used and the laptops suggested, never your messages or who you are. This conversation stays in this browser tab until you start a new one, log out or close the tab."
+- The conversation may be kept in `sessionStorage`. It is removed on logout, and never shown to another user.
 - When the visitor opens a suggested product, or adds it to the cart from its card, call `recordChatClick` in the background. A failure is ignored: it never delays or blocks the visitor. Skip the call when `answerId` is `null`.
 - Mark an answer with `isBasic` = true as "Automatic answer, no AI used".
-- Show `reply` as plain text, never as HTML. Show `products` with the shared product card.
+- Show `reply` as text, never as HTML. Simple Markdown (bold, italic, code, lists) is formatted; links and images are not. Show `products` as cards, with only the data of the response.
 
 ### What is recorded
 
@@ -285,3 +286,4 @@ Decided on 2026-12-25 for this course project demo:
 | 2026-12-25 | Initial contract, `Approved` | the `test(chat)` commit |
 | 2026-12-26 | Record searches, suggestions and clicks: `answerId`, `recordChatClick`, CHAT-SEND-20 to 28, CHAT-CLICK-01 to 04. `Approved` | the `test(chat)` commit of that day |
 | 2026-12-26 | When Gemini fails: retry, second model, basic answer (`isBasic`), CHAT-FALL-01 to 14; CHAT-SEND-14, 15, 26 say which message they send. `Approved` | the `test(chat)` fallback commit |
+| 2026-12-26 | Client requirements only: shorter notice, conversation kept in the tab, simple Markdown. The API is unchanged | — |
