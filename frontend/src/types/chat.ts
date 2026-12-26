@@ -13,4 +13,5 @@ export interface ChatRequest {
 export interface ChatReplyDto {
   reply: string
   products: ProductSummaryDto[]
+  answerId: string | null // null when the answer was not recorded
 }

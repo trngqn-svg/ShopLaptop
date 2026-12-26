@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Catalog;
+using ShopLaptop.Core.Chat;
 using ShopLaptop.Core.Favorites;
 using ShopLaptop.Core.Orders;
 using ShopLaptop.Core.Reviews;
@@ -22,6 +23,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<ReviewModeration> ReviewModerations => Set<ReviewModeration>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
+    public DbSet<ChatAnswer> ChatAnswers => Set<ChatAnswer>();
+    public DbSet<ChatSearch> ChatSearches => Set<ChatSearch>();
+    public DbSet<ChatSuggestion> ChatSuggestions => Set<ChatSuggestion>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -113,6 +117,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasKey(f => new { f.UserId, f.ProductId });
             e.HasOne(f => f.Product).WithMany().HasForeignKey(f => f.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<AppUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ChatAnswer>(e =>
+        {
+            e.Property(a => a.Id).ValueGeneratedNever(); // a random v4 set by the service: it works like a password for clicks
+            e.HasMany(a => a.Searches).WithOne().HasForeignKey(s => s.AnswerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(a => a.Suggestions).WithOne().HasForeignKey(s => s.AnswerId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ChatSearch>(e =>
+        {
+            e.Property(s => s.Cpu).HasMaxLength(ChatRules.MaxRecordedLength);
+            e.Property(s => s.MinPrice).HasPrecision(18, 2);
+            e.Property(s => s.MaxPrice).HasPrecision(18, 2);
+        });
+        builder.Entity<ChatSuggestion>(e =>
+        {
+            e.HasKey(s => new { s.AnswerId, s.ProductId });
+            e.HasOne<Product>().WithMany().HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

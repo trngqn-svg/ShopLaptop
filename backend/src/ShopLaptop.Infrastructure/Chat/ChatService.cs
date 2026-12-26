@@ -29,9 +29,11 @@ public sealed class ChatService(
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.TimeoutSeconds));
+        var searches = new List<ChatSearch>();
         try
         {
-            return await AnswerAsync(messages, timeout.Token);
+            var reply = await AnswerAsync(messages, searches, timeout.Token);
+            return caller.IsAdmin ? reply : reply with { AnswerId = await RecordAsync(reply, searches, timeout.Token) };
         }
         catch (ChatModelException ex)
         {
@@ -45,7 +47,39 @@ public sealed class ChatService(
         }
     }
 
-    private async Task<ChatReplyDto> AnswerAsync(List<ChatMessageDto> messages, CancellationToken ct)
+    public async Task RecordClickAsync(Guid answerId, int productId, CancellationToken ct)
+    {
+        var suggestion = db.ChatSuggestions.Where(s => s.AnswerId == answerId && s.ProductId == productId);
+        var updated = await suggestion.Where(s => s.ClickedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.ClickedAt, DateTime.UtcNow), ct);
+        if (updated == 0 && !await suggestion.AnyAsync(ct)) throw new NotFoundException("Suggestion not found.");
+    }
+
+    // Null when it could not be stored: the visitor still gets the answer.
+    private async Task<Guid?> RecordAsync(ChatReplyDto reply, List<ChatSearch> searches, CancellationToken ct)
+    {
+        var answer = new ChatAnswer
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = DateTime.UtcNow,
+            Searches = searches,
+            Suggestions = [.. reply.Products.Select((p, i) => new ChatSuggestion { ProductId = p.Id, Position = i + 1 })],
+        };
+        try
+        {
+            db.ChatAnswers.Add(answer);
+            await db.SaveChangesAsync(ct);
+            return answer.Id;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "The chat answer could not be recorded.");
+            return null;
+        }
+    }
+
+    // Adds a record of every search it ran to searches.
+    private async Task<ChatReplyDto> AnswerAsync(List<ChatMessageDto> messages, List<ChatSearch> searches, CancellationToken ct)
     {
         var brands = await db.Brands.AsNoTracking().OrderBy(b => b.Name).Select(b => new Named(b.Id, b.Name)).ToListAsync(ct);
         var categories = await db.Categories.AsNoTracking().OrderBy(c => c.Name).Select(c => new Named(c.Id, c.Name)).ToListAsync(ct);
@@ -58,7 +92,7 @@ public sealed class ChatService(
             if (turn.Searches.Count == 0) return await ReplyAsync(turn, exchanges, ct);
 
             var results = new List<SearchResult>();
-            foreach (var search in turn.Searches) results.Add(await SearchAsync(search, brands, categories, ct));
+            foreach (var search in turn.Searches) results.Add(await SearchAsync(search, brands, categories, searches, ct));
             exchanges.Add(new ToolExchange(turn, results));
         }
         return new ChatReplyDto(FixedReply, []);
@@ -77,14 +111,17 @@ public sealed class ChatService(
         return new ChatReplyDto(text, [.. items.OrderBy(p => ids.IndexOf(p.Id))]);
     }
 
-    private async Task<SearchResult> SearchAsync(ProductSearch s, List<Named> brands, List<Named> categories, CancellationToken ct)
+    private async Task<SearchResult> SearchAsync(
+        ProductSearch s, List<Named> brands, List<Named> categories, List<ChatSearch> searches, CancellationToken ct)
     {
         IReadOnlyList<ProductSummaryDto> items;
         try
         {
-            items = (await products.ListAsync(new ProductQuery(
+            var page = await products.ListAsync(new ProductQuery(
                 1, MaxSearchResults, s.Q, Ids(s.Brand, brands), Ids(s.Category, categories), s.MinPrice, s.MaxPrice,
-                s.Cpu, s.Gpu, s.RamGb, s.StorageGb, s.Sort, IncludeInactive: false, s.OnSale), ct)).Items;
+                s.Cpu, s.Gpu, s.RamGb, s.StorageGb, s.Sort, IncludeInactive: false, s.OnSale), ct);
+            searches.Add(ChatRules.ToRecord(s, page.TotalCount));
+            items = page.Items;
         }
         catch (ValidationException ex)
         {
