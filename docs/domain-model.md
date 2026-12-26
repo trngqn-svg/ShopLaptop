@@ -82,3 +82,4 @@ User 1──* Favorite *──1 Product
 9. **Moderation and deletion are independent.** An Admin can only hide a review, always with a reason, or restore it, never change its content. A hidden review becomes public again only when an Admin restores it. Every moderation step is recorded in `ReviewModeration`.
 10. **Only public reviews count.** Average rating, review count and rating distribution use reviews that are neither hidden nor deleted.
 11. **Favorites are private and limited.** A user sees and changes only their own list, at most 100 active products. Hiding a product leaves it out of the list but keeps the favorite.
+12. **Revenue is delivered orders.** Payment is cash on delivery, so only `Delivered` orders are revenue. It belongs to the Vietnam day (UTC+7) the order was placed, because an order does not record when it was delivered.
