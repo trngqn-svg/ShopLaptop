@@ -9,6 +9,7 @@ const MAX_SENT = 10 // the most messages the API takes
 export interface ChatEntry extends ChatMessageDto {
   products?: ProductSummaryDto[]
   answerId?: string | null
+  isBasic?: boolean
 }
 
 // In the background: a failure must never delay or bother the visitor.
@@ -24,8 +25,8 @@ export function useChat() {
       sendChatMessage({
         messages: [...entries.map((e) => ({ role: e.role, content: e.content })), { role: 'user' as const, content }].slice(-MAX_SENT),
       }),
-    onSuccess: ({ reply, products, answerId }, content) =>
-      setEntries((old) => [...old, { role: 'user', content }, { role: 'assistant', content: reply, products, answerId }]),
+    onSuccess: ({ reply, products, answerId, isBasic }, content) =>
+      setEntries((old) => [...old, { role: 'user', content }, { role: 'assistant', content: reply, products, answerId, isBasic }]),
   })
   return {
     entries: send.isPending ? [...entries, { role: 'user' as const, content: send.variables }] : entries,
