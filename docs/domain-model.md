@@ -11,6 +11,8 @@ User 1──0..1 UserAvatar
 User 1──* Review *──1 Product
 Review 1──* ReviewModeration
 User 1──* Favorite *──1 Product
+ChatAnswer 1──* ChatSearch
+ChatAnswer 1──* ChatSuggestion *──1 Product
 ```
 
 ## Entities
@@ -65,6 +67,12 @@ User 1──* Favorite *──1 Product
 
 **Favorite**: `UserId` (FK) and `ProductId` (FK) together are the primary key, `CreatedAt` (UTC).
 
+**ChatAnswer**: `Id` (random UUID), `CreatedAt` (UTC). Deliberately has no user.
+
+**ChatSearch**: `Id`, `AnswerId` (FK, cascade delete), the filters the assistant used (`Brands`, `Categories`, `Gpus`: text lists; `Cpu`; `RamGb`, `StorageGb`: number lists; `MinPrice`, `MaxPrice`; `OnSale`), `HasText`, `ResultCount`. An unused list is empty, any other unused filter is null.
+
+**ChatSuggestion**: `AnswerId` (FK) and `ProductId` (FK) together are the primary key, both cascade delete. `Position` (1–5), `ClickedAt` (UTC, nullable).
+
 ## Business rules
 
 1. **The server sets prices.** The client sends only `productId` + `quantity`. The server reads current prices from the DB and charges the final price (rule 7).
@@ -83,3 +91,4 @@ User 1──* Favorite *──1 Product
 10. **Only public reviews count.** Average rating, review count and rating distribution use reviews that are neither hidden nor deleted.
 11. **Favorites are private and limited.** A user sees and changes only their own list, at most 100 active products. Hiding a product leaves it out of the list but keeps the favorite.
 12. **Revenue is delivered orders.** Payment is cash on delivery, so only `Delivered` orders are revenue. It belongs to the Vietnam day (UTC+7) the order was placed, because an order does not record when it was delivered.
+13. **Chat records are anonymous.** What the assistant searched and suggested is kept, never the messages, the search words or who asked. Admins are not recorded. Details in [chat.md](api/chat.md#what-is-recorded).

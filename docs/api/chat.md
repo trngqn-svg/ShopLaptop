@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | `Approved` |
-| **Owner / last change** | Tran Trong Quan, 2026-12-25 |
+| **Owner / last change** | Tran Trong Quan, 2026-12-26 |
 | **Domain rules used** | [domain-model.md](../domain-model.md#business-rules) rules 6, 7, 10 |
 
 ## Summary
@@ -13,12 +13,13 @@ A shopping assistant. A visitor describes what they need, and the assistant sugg
 | operationId | Method & path | Auth | Summary |
 |-------------|---------------|------|---------|
 | `sendChatMessage` | `POST /api/chat` | Public | Answer the last message of a conversation |
+| `recordChatClick` | `PUT /api/chat/answers/{answerId}/products/{productId}/click` | Public | Note that the visitor opened a suggested product |
 
-Out of scope for this version: saved history, questions about orders, ordering or changing the cart through chat, streaming, image or file input, web search.
+Out of scope for this version: reading the recorded data (the AI Insights page gets its own contract), linking a suggestion to a later order, saved conversations, questions about orders, ordering or changing the cart through chat, streaming, image or file input, web search.
 
 ## Shared behaviour
 
-**Stateless**: the server stores no conversation. The client keeps it in memory and sends the recent messages each time. Reloading the page starts a new chat.
+**Stateless**: the server stores no conversation, only the anonymous facts under [What is recorded](#what-is-recorded). The client keeps it in memory and sends the recent messages each time. Reloading the page starts a new chat.
 
 **Who can use it**: everyone. A valid token only raises the daily limit. A missing or invalid token means guest, never 401.
 
@@ -44,7 +45,27 @@ Out of scope for this version: saved history, questions about orders, ordering o
 
 **Client requirements**
 - Before the first message, show: "Answers come from AI and can be wrong. Messages are processed by Google and may be read by reviewers, so don't share personal information. For ages 18 and over."
+- After that text, show: "We record the filters used and the laptops suggested, never your messages or who you are."
+- When the visitor opens a suggested product, or adds it to the cart from its card, call `recordChatClick` in the background. A failure is ignored: it never delays or blocks the visitor. Skip the call when `answerId` is `null`.
 - Show `reply` as plain text, never as HTML. Show `products` with the shared product card.
+
+### What is recorded
+
+So the shop can learn what visitors look for, each **answered** message (200) adds one `ChatAnswer`, one `ChatSearch` per search the model ran, and one `ChatSuggestion` per product in the reply.
+
+| Table | Columns |
+|-------|---------|
+| `ChatAnswers` | `Id` (random UUID), `CreatedAt` (UTC) |
+| `ChatSearches` | `Id`, `AnswerId`, `Brands`, `Categories`, `Cpu`, `Gpus`, `RamGb`, `StorageGb`, `MinPrice`, `MaxPrice`, `OnSale`, `HasText`, `ResultCount` |
+| `ChatSuggestions` | `AnswerId` + `ProductId` (primary key), `Position` (1 to 5), `ClickedAt` (UTC, null until opened) |
+
+- **Never recorded**: the visitor's messages, the reply, the search words (`q`), and anything about the visitor (account, IP address, role, guest or not). Two answers from one visitor cannot be linked.
+- `HasText` only says that the search also had words in `q`, so a reader knows the other filters are not the whole search.
+- `Brands`, `Categories`, `Cpu` and `Gpus` are kept as the model wrote them, **also when the shop does not sell them**: a search for a brand we lack is what the shop wants to know. The model could copy a visitor's words there, so each value is trimmed, cut to 50 characters, and passes the same email and phone removal as messages. At most 10 values per list are kept.
+- `ResultCount` is how many products matched in total, not only the 10 the model saw. 0 means the shop had nothing.
+- A search that `listProducts` refuses (for example `minPrice` above `maxPrice`) is not recorded.
+- **Admins are not recorded**, so trying the assistant out does not change the numbers.
+- Recording never costs the visitor an answer: if it fails, the error is logged without any filter values, nothing is stored, and the reply is sent with `answerId` = `null`.
 
 ## Schemas
 
@@ -64,10 +85,11 @@ ChatRequest:
 
 ChatReplyDto:
   type: object
-  required: [reply, products]
+  required: [reply, products, answerId]
   properties:
     reply:    { type: string, minLength: 1, maxLength: 4000, description: "Plain text, in the language of the last message. Longer model text is cut" }
     products: { type: array, maxItems: 5, items: { $ref: ProductSummaryDto }, description: "In recommended order, no duplicates. Empty when nothing is recommended" }
+    answerId: { type: [string, "null"], format: uuid, description: "For recordChatClick. null when the answer was not recorded" }
 ```
 
 `ProductSummaryDto` is the shape in [products.md](products.md#schemas).
@@ -76,7 +98,7 @@ ChatReplyDto:
 
 ## Operation: `sendChatMessage` (POST /api/chat)
 
-Answers the last message, using the earlier ones as context. Writes nothing to the database.
+Answers the last message, using the earlier ones as context. Writes only what is listed under [What is recorded](#what-is-recorded).
 
 **Security:** `Public`
 
@@ -135,12 +157,63 @@ Tests replace the Gemini client with a scripted fake. They never use the network
 | CHAT-SEND-17 | the model asks for a search on every call | POST | at most 3 model calls, then the answer or the fixed reply |
 | CHAT-SEND-18 | the model returns 5000 characters | POST | 200, `reply` has 4000 characters |
 | CHAT-SEND-19 | the model searches with `minPrice` above `maxPrice`, then with no filter, then recommends P1 | POST | 200 with P1; the first tool result has an error and no products |
+| CHAT-SEND-20 | a guest; the model searches with brand "ASUS", RAM 16 and a maximum price of 30000000 (12 matches), then recommends P2, P1 | POST | `answerId` is a UUID; one answer with that id and `CreatedAt` ≈ now; one search with those filters, `HasText` = false and `ResultCount` = 12; suggestions P2 at position 1 and P1 at 2, both with `ClickedAt` = null |
+| CHAT-SEND-21 | the model searches for brand "Razer", which the shop does not have, then for no brand, then answers | POST | two searches in that order: "Razer" with `ResultCount` = 0, then one with all products |
+| CHAT-SEND-22 | a logged-in customer writes "Tôi là Lan, tìm máy học tập"; the model searches with `q` "học tập Lan" and `gpu` "RTX 4060 an@example.com" | POST | the search has `HasText` = true and GPU "RTX 4060 [removed]"; no column of the three tables holds the message, the reply, the search words or the user id |
+| CHAT-SEND-23 | the model answers without searching; then returns no text | POST each | `answerId` set both times, each an answer without searches or suggestions |
+| CHAT-SEND-24 | the model searches with `minPrice` above `maxPrice`, then with no filter | POST | only the second search is recorded |
+| CHAT-SEND-25 | an Admin token | POST | 200 with products, `answerId` = `null`, all three tables empty |
+| CHAT-SEND-26 | — | POST an invalid body; POST while the model fails; POST over the daily limit | 400, 503, 429; all three tables empty |
+| CHAT-SEND-27 | writing to the chat tables fails | POST | 200 with the reply and products, `answerId` = `null` |
+| CHAT-SEND-28 | the model searches with a 60-character GPU name and 12 brands | POST | the GPU is cut to 50 characters and the first 10 brands are kept |
+
+---
+
+## Operation: `recordChatClick` (PUT /api/chat/answers/{answerId}/products/{productId}/click)
+
+Sets `ClickedAt` on one suggestion. No request or response body.
+
+**Security:** `Public`. The random `answerId` is known only to the visitor who got the answer. It gives access to nothing: no operation returns recorded data.
+
+**Request**
+
+```yaml
+parameters:
+  - { name: answerId,  in: path, required: true, schema: { type: string, format: uuid } }
+  - { name: productId, in: path, required: true, schema: { type: integer } }
+```
+
+**Responses**
+
+| Status | When | Body |
+|--------|------|------|
+| 204 | recorded, now or earlier | — |
+| 404 | no such answer, or that answer did not suggest this product | ProblemDetails |
+
+**Business rules**
+- Only the first click counts. Repeating it succeeds and keeps the first time.
+- It counts as a click even if the product was hidden meanwhile.
+- It does not use up the daily limit. Nobody can add more clicks than the products they were suggested.
+
+**Acceptance criteria**
+
+| ID | Given | When | Then |
+|----|-------|------|------|
+| CHAT-CLICK-01 | an answer that suggested P1 and P2 | PUT for P2 with no token | 204; P2 has `ClickedAt` ≈ now, P1 still null |
+| CHAT-CLICK-02 | P2 already clicked | PUT for P2 again | 204, `ClickedAt` unchanged |
+| CHAT-CLICK-03 | an answer that suggested only P1; P2 exists | PUT for P2; PUT for P1 with an unknown UUID; PUT with `abc` as `answerId` | 404 each time, no click recorded |
+| CHAT-CLICK-04 | an answer that suggested P1, then P1 is hidden | PUT for P1 | 204 |
 
 ---
 
 ## Open questions
 
-None. Decided on 2026-12-25 for this course project demo:
+None. Decided on 2026-12-26 for the recording:
+- Brand, category, CPU and GPU are kept as the model wrote them, cleaned as described. Keeping only values the shop knows would be stricter on privacy, but would hide the demand for products it lacks, which is the main use of this data.
+- Admins are left out. To add data for a demo, chat as a guest or a customer.
+- Nothing is deleted automatically, because nothing in it points to a person. Decide again before a real launch.
+
+Decided on 2026-12-25 for this course project demo:
 - Limits stay at 10 per guest and 30 per user. All visitors share one free Gemini quota, shown per project in [AI Studio](https://aistudio.google.com/rate-limit), so lower them if it runs out.
 - Google's terms forbid the API in a site "directed towards or is likely to be accessed by individuals under the age of 18". The demo shows the 18+ notice. Decide again before a real public launch.
 - The terms allow only paid services for users in the EEA, Switzerland and the UK. Requests are not blocked by country.
@@ -150,3 +223,4 @@ None. Decided on 2026-12-25 for this course project demo:
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-25 | Initial contract, `Approved` | the `test(chat)` commit |
+| 2026-12-26 | Record searches, suggestions and clicks: `answerId`, `recordChatClick`, CHAT-SEND-20 to 28, CHAT-CLICK-01 to 04. `Approved` | the `test(chat)` commit of that day |

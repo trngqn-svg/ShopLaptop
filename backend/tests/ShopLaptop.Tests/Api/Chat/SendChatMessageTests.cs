@@ -1,75 +1,21 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using ShopLaptop.Core.Auth;
 using ShopLaptop.Core.Chat;
 using ShopLaptop.Tests.Api.Auth;
-using ShopLaptop.Tests.Api.Products;
 using ShopLaptop.Tests.Support;
 
 namespace ShopLaptop.Tests.Api.Chat;
 
 // Acceptance criteria CHAT-SEND-* from docs/api/chat.md. The model is always a fake: no network, no key.
-public class SendChatMessageTests(ApiFactory factory) : ProductTestBase(factory), IAsyncLifetime
+public class SendChatMessageTests(ApiFactory factory) : ChatTestBase(factory)
 {
-    private const string ChatPath = "/api/chat";
     private const string LimitTitle = "You have reached today's chat limit.";
     private const string UnavailableTitle = "The assistant is unavailable right now.";
     private const string FixedReply = "I can't help with that. Ask me about laptops in our shop.";
-
-    private readonly FakeChatModel _model = new();
-    private readonly List<IDisposable> _hosts = [];
-
-    Task IAsyncLifetime.DisposeAsync()
-    {
-        _hosts.ForEach(h => h.Dispose());
-        return Task.CompletedTask;
-    }
-
-    // ---------- helpers ----------
-
-    // Its own host per test, so the in-memory daily counts start at zero.
-    private HttpClient ChatHost(int guestLimit = 100, int userLimit = 100, int timeoutSeconds = 30, bool useFake = true)
-    {
-        var host = Factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("Chat:GuestDailyLimit", guestLimit.ToString());
-            builder.UseSetting("Chat:UserDailyLimit", userLimit.ToString());
-            builder.UseSetting("Chat:TimeoutSeconds", timeoutSeconds.ToString());
-            builder.UseSetting("Gemini:ApiKey", ""); // never the developer's real key
-            if (useFake) builder.ConfigureTestServices(services => services.AddSingleton<IChatModel>(_model));
-        });
-        _hosts.Add(host);
-        return host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
-    }
-
-    private static object Message(string role, string content) => new { role, content };
-    private static object Body(params object[] messages) => new { messages };
-
-    private static Task<HttpResponseMessage> SendAsync(HttpClient chat, object? body = null, string? token = null)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, ChatPath)
-        {
-            Content = JsonContent.Create(body ?? Body(Message("user", "Which laptop should I buy?"))),
-        };
-        if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return chat.SendAsync(request);
-    }
-
-    private static async Task<JsonNode> OkAsync(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
-    }
-
-    private static int[] ProductIds(JsonNode reply) => [.. reply["products"]!.AsArray().Select(p => (int)p!["id"]!)];
 
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string title)
     {
@@ -351,5 +297,178 @@ public class SendChatMessageTests(ApiFactory factory) : ProductTestBase(factory)
         Assert.Empty(ResultIn(1).Products);
         Assert.NotNull(ResultIn(1).Error);
         Assert.Equal([product.Id], ProductIds(reply));
+    }
+
+    // ---------- what is recorded ----------
+
+    private static string[] Texts(JsonNode? list) => [.. list!.AsArray().Select(v => (string)v!)];
+
+    [Fact]
+    public async Task CHAT_SEND_20_records_the_answer_its_search_and_its_suggestions()
+    {
+        var asus = await CreateBrandAsync("Asus");
+        var ids = new List<int>();
+        for (var i = 1; i <= 12; i++) ids.Add((await CreateAsync(("brandId", asus), ("price", 1000m * i))).Id);
+        await CreateAsync();
+        _model
+            .Searches(new ProductSearch { Brand = ["ASUS"], RamGb = [16], MaxPrice = 30_000_000m, Sort = "price_asc" })
+            .Answers("Here.", ids[1], ids[0]);
+
+        var reply = await OkAsync(await SendAsync(ChatHost()));
+
+        var answer = Assert.Single(await AnswersAsync())!;
+        var answerId = Guid.Parse((string)reply["answerId"]!);
+        Assert.Equal(answerId, Guid.Parse((string)answer["Id"]!));
+        AssertIsNow(answer["CreatedAt"]);
+
+        var search = Assert.Single(await SearchesAsync())!;
+        Assert.Equal(answerId, Guid.Parse((string)search["AnswerId"]!));
+        Assert.Equal(["ASUS"], Texts(search["Brands"]));
+        Assert.Equal([16], search["RamGb"]!.AsArray().Select(v => (int)v!));
+        Assert.Equal(30_000_000m, (decimal)search["MaxPrice"]!);
+        Assert.Null(search["MinPrice"]);
+        Assert.False((bool)search["HasText"]!);
+        Assert.Equal(12, (int)search["ResultCount"]!);
+
+        var suggestions = await SuggestionsAsync();
+        Assert.Equal([(ids[1], 1), (ids[0], 2)], suggestions.Select(s => ((int)s!["ProductId"]!, (int)s["Position"]!)));
+        Assert.All(suggestions, s => Assert.Equal(answerId, Guid.Parse((string)s!["AnswerId"]!)));
+        Assert.All(suggestions, s => Assert.Null(s!["ClickedAt"]));
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_21_records_searches_for_what_the_shop_lacks()
+    {
+        await CreateAsync();
+        await CreateAsync();
+        _model.Searches(new ProductSearch { Brand = ["Razer"] }).Searches(new ProductSearch()).Answers("We have no Razer.");
+
+        await OkAsync(await SendAsync(ChatHost()));
+
+        var searches = await SearchesAsync();
+        Assert.Equal([0, 2], searches.Select(s => (int)s!["ResultCount"]!));
+        Assert.Equal(["Razer"], Texts(searches[0]!["Brands"]));
+        Assert.Empty(Texts(searches[1]!["Brands"]));
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_22_records_no_words_and_no_visitor()
+    {
+        var register = await Client.RegisterAsync(AuthApi.RegisterBody("lan.private@test.local"));
+        var auth = (await register.Content.ReadFromJsonAsync<AuthResponse>())!;
+        var product = await CreateAsync();
+        _model
+            .Searches(new ProductSearch { Q = "học tập Lan", Gpu = ["RTX 4060 an@example.com"] })
+            .Searches(new ProductSearch())
+            .Answers("Chào Lan, máy này hợp.", product.Id);
+
+        await OkAsync(await SendAsync(ChatHost(), Body(Message("user", "Tôi là Lan, tìm máy học tập")), auth.AccessToken));
+
+        var answers = await AnswersAsync();
+        var searches = await SearchesAsync();
+        var suggestions = await SuggestionsAsync();
+        Assert.True((bool)searches[0]!["HasText"]!);
+        Assert.Equal(["RTX 4060 [removed]"], Texts(searches[0]!["Gpus"]));
+        AssertColumns(answers, "Id", "CreatedAt");
+        AssertColumns(searches, "Id", "AnswerId", "Brands", "Categories", "Cpu", "Gpus", "RamGb", "StorageGb", "MinPrice", "MaxPrice", "OnSale", "HasText", "ResultCount");
+        AssertColumns(suggestions, "AnswerId", "ProductId", "Position", "ClickedAt");
+        var values = answers.Concat(searches).Concat(suggestions).SelectMany(row => row!.AsObject()).Select(c => c.Value)
+            .SelectMany(v => v is JsonArray list ? list : [v]).Select(v => v?.ToString() ?? "").ToList();
+        Assert.All(["Lan", "học tập", "Chào", "example.com", "lan.private", auth.User.Id],
+            secret => Assert.DoesNotContain(values, v => v.Contains(secret, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static void AssertColumns(JsonArray rows, params string[] expected)
+        => Assert.Equal(expected.Order(), rows[0]!.AsObject().Select(c => c.Key).Order());
+
+    [Theory]
+    [InlineData("What is your budget?")]
+    [InlineData(null)]
+    public async Task CHAT_SEND_23_records_an_answer_without_a_search(string? text)
+    {
+        _model.Answers(text);
+
+        var reply = await OkAsync(await SendAsync(ChatHost()));
+
+        Assert.Equal(Guid.Parse((string)reply["answerId"]!), Guid.Parse((string)Assert.Single(await AnswersAsync())!["Id"]!));
+        Assert.Empty(await SearchesAsync());
+        Assert.Empty(await SuggestionsAsync());
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_24_does_not_record_a_refused_search()
+    {
+        await CreateAsync();
+        _model.Searches(new ProductSearch { MinPrice = 2000m, MaxPrice = 1000m }).Searches(new ProductSearch()).Answers("Here.");
+
+        await OkAsync(await SendAsync(ChatHost()));
+
+        var search = Assert.Single(await SearchesAsync())!;
+        Assert.Null(search["MinPrice"]);
+        Assert.Equal(1, (int)search["ResultCount"]!);
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_25_does_not_record_admins()
+    {
+        var product = await CreateAsync();
+        _model.Searches(new ProductSearch()).Answers("Here.", product.Id);
+
+        var reply = await OkAsync(await SendAsync(ChatHost(), token: await TokenAsync("admin")));
+
+        Assert.Equal([product.Id], ProductIds(reply));
+        AssertHasFields(reply, ["answerId"]);
+        Assert.Null(reply["answerId"]);
+        await AssertNothingRecordedAsync();
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_26_records_only_answered_messages()
+    {
+        _model.Fails("quota");
+        var chat = ChatHost(guestLimit: 1);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(chat, Body())).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await SendAsync(chat)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await SendAsync(chat)).StatusCode);
+
+        await AssertNothingRecordedAsync();
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_27_still_answers_when_recording_fails()
+    {
+        var product = await CreateAsync();
+        _model.Searches(new ProductSearch()).Answers("Here.", product.Id);
+
+        JsonNode reply;
+        await ExecuteAsync("""ALTER TABLE "ChatSuggestions" RENAME TO "ChatSuggestionsAway" """);
+        try
+        {
+            reply = await OkAsync(await SendAsync(ChatHost()));
+        }
+        finally
+        {
+            await ExecuteAsync("""ALTER TABLE "ChatSuggestionsAway" RENAME TO "ChatSuggestions" """);
+        }
+
+        Assert.Equal("Here.", (string)reply["reply"]!);
+        Assert.Equal([product.Id], ProductIds(reply));
+        AssertHasFields(reply, ["answerId"]);
+        Assert.Null(reply["answerId"]);
+        await AssertNothingRecordedAsync();
+    }
+
+    [Fact]
+    public async Task CHAT_SEND_28_cuts_long_values_and_lists()
+    {
+        var brands = Enumerable.Range(1, 12).Select(i => $"Brand {i}").ToArray();
+        _model.Searches(new ProductSearch { Gpu = [new string('x', 60)], Brand = brands }).Answers("Nothing fits.");
+
+        await OkAsync(await SendAsync(ChatHost()));
+
+        var search = Assert.Single(await SearchesAsync())!;
+        Assert.Equal([new string('x', 50)], Texts(search["Gpus"]));
+        Assert.Equal(brands.Take(10), Texts(search["Brands"]));
     }
 }
