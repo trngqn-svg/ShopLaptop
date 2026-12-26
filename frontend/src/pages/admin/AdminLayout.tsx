@@ -1,28 +1,23 @@
-import { NavLink, Outlet } from 'react-router'
+import { useCallback, useState } from 'react'
+import { Outlet } from 'react-router'
+import { AdminHeader } from './AdminHeader'
+import { AdminSidebar } from './AdminSidebar'
 
-const tabs = [
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/brands', label: 'Brands' },
-  { to: '/admin/categories', label: 'Categories' },
-  { to: '/admin/orders', label: 'Orders' },
-  { to: '/admin/reviews', label: 'Reviews' },
-]
+const SIDEBAR_ID = 'admin-sidebar'
 
-const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-control px-3 py-2 text-sm font-medium ${isActive ? 'bg-primary-soft text-primary' : 'text-ink-muted hover:text-ink'}`
-
-// Admin section frame inside the shared Layout: a tab bar, then the admin page.
+// The admin page frame, separate from the storefront Layout.
 export function AdminLayout() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   return (
-    <div className="flex flex-col gap-6">
-      <nav aria-label="Admin" className="flex flex-wrap gap-2 border-b border-border pb-3">
-        {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} className={tabClass}>
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
+    <div className="flex min-h-screen flex-col">
+      <AdminHeader menuId={SIDEBAR_ID} menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} />
+      <div className="flex flex-1">
+        <AdminSidebar id={SIDEBAR_ID} open={menuOpen} onClose={closeMenu} />
+        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { FormField } from '../../components/FormField'
@@ -14,7 +14,6 @@ import { emailError, newPasswordError } from '../../lib/authRules'
 export function RegisterPage() {
   const { user, register } = useAuth()
   const next = useNextPath()
-  const navigate = useNavigate()
   const showToast = useToast()
   const { form, field, values, failure, busy } = useForm({
     initial: { fullName: '', email: '', password: '', confirmPassword: '' },
@@ -27,10 +26,10 @@ export function RegisterPage() {
     send: async ({ fullName, email, password }) => {
       await register({ fullName, email, password })
       showToast({ title: 'Your account is ready. Welcome to Laptopia!' })
-      navigate(next, { replace: true })
     },
   })
 
+  // Also the redirect after a successful submit: only now is the role known.
   if (user) return <Navigate to={next} replace />
 
   return (

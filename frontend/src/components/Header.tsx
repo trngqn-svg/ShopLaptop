@@ -1,8 +1,9 @@
-import { Laptop, Settings, ShoppingCart, User } from 'lucide-react'
-import { Link, NavLink } from 'react-router'
+import { Laptop, ShoppingCart, User } from 'lucide-react'
+import { NavLink, useLocation } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
 import { HeaderSearch } from './HeaderSearch'
+import { Logo } from './Logo'
 import { UserMenu } from './UserMenu'
 
 // The underline is an ::after bar that grows from the left on hover and stays on the current page.
@@ -17,13 +18,14 @@ const labelClass = 'max-lg:sr-only'
 export function Header() {
   const { user, status, logout } = useAuth()
   const { itemCount } = useCart()
+  const { pathname, search } = useLocation()
+  // Logging in returns to this page. The login and register pages already carry their own ?next=.
+  const loginSearch = pathname === '/login' || pathname === '/register' ? search : `?next=${encodeURIComponent(pathname + search)}`
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
-        <Link to="/" className="text-xl font-bold tracking-tight">
-          Lap<span className="text-primary">topia</span>
-        </Link>
+        <Logo to="/" />
         <HeaderSearch />
         <nav aria-label="Main" className="ml-auto flex flex-wrap items-center gap-5 sm:gap-6">
           <NavLink to="/" end className={navClass}>
@@ -44,17 +46,9 @@ export function Header() {
           </NavLink>
           {status === 'ready' &&
             (user ? (
-              <>
-                {user.roles.includes('Admin') && (
-                  <NavLink to="/admin" className={navClass}>
-                    <Settings aria-hidden="true" className="size-5" />
-                    <span className={labelClass}>Admin</span>
-                  </NavLink>
-                )}
-                <UserMenu user={user} onLogout={logout} />
-              </>
+              <UserMenu user={user} onLogout={logout} />
             ) : (
-              <NavLink to="/login" className={navClass}>
+              <NavLink to={{ pathname: '/login', search: loginSearch }} className={navClass}>
                 <User aria-hidden="true" className="size-5" />
                 Log in
               </NavLink>

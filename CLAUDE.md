@@ -68,7 +68,7 @@ Work that is not an endpoint (project scaffolding, config, migrations with no AP
 **Consistent UI**
 - Colours, spacing, font sizes, radius and shadows come from the shared theme/tokens. No hard-coded hex values or magic pixel numbers in components.
 - The same thing looks and behaves the same everywhere: one button style per action type, one way to show prices, errors, loading and empty states.
-- Layout (header, footer, page container) lives in one shared layout component. Pages do not rebuild it.
+- There are two page frames: `components/Layout.tsx` (storefront) and `pages/admin/AdminLayout.tsx` (admin area). Pages do not rebuild them.
 
 **Split files**
 - One component per file, named like the component (`ProductCard.tsx`).

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getProduct, getProductBySlug, getProducts } from '../api/products'
+import { getAllProducts, getProduct, getProductBySlug, getProducts } from '../api/products'
 import type { ProductQuery } from '../types/catalog'
 
 export function useProducts(query: ProductQuery) {
@@ -8,6 +8,11 @@ export function useProducts(query: ProductQuery) {
     queryFn: ({ signal }) => getProducts(query, signal),
     placeholderData: keepPreviousData, // keep the old page on screen while the next one loads
   })
+}
+
+// Admin: the whole catalogue, hidden products included.
+export function useAllProducts() {
+  return useQuery({ queryKey: ['products', 'admin'], queryFn: ({ signal }) => getAllProducts(signal) })
 }
 
 // For places that only know the id, such as an order. A product that is no longer sold answers 404.

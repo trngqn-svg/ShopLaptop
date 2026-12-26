@@ -1,6 +1,7 @@
 import { CircleCheck, TriangleAlert, X } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { ToastContent } from '../context/toastContext'
+import { useAuth } from '../hooks/useAuth'
 
 interface Props {
   toast: ToastContent | null
@@ -9,12 +10,16 @@ interface Props {
 }
 
 // The status region is always in the page, so screen readers announce a toast when it appears.
-// Sits under the sticky header, so it never covers the cart count.
+// Sits under the sticky header (and the admin bar), so it never covers the cart count.
+// Admin pages have their main button up there, so there it sits at the bottom.
 export function Toast({ toast, onClose, onHold }: Props) {
+  const { isAdmin } = useAuth()
+  const inAdminArea = /^\/admin(\/|$)/.test(useLocation().pathname)
+  const place = inAdminArea ? 'bottom-6' : isAdmin ? 'top-42 sm:top-30' : 'top-32 sm:top-20'
   const failed = toast?.tone === 'error'
   const Icon = failed ? TriangleAlert : CircleCheck
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 top-32 z-30 flex justify-end sm:top-20 sm:right-6 sm:left-auto">
+    <div role="status" className={`pointer-events-none fixed inset-x-4 z-30 flex justify-end sm:right-6 sm:left-auto ${place}`}>
       {toast && (
         <div
           onMouseEnter={() => onHold(true)}

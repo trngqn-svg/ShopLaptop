@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { fieldErrors } from '../lib/problem'
 
 type Values = Record<string, string>
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 type Errors<T> = Partial<Record<keyof T, string>>
 
 interface Options<T> {
@@ -26,15 +27,15 @@ export function useForm<T extends Values>({ initial, validate, send }: Options<T
   const invalid = validate(values)
   const errorOf = (name: keyof T) => (flagged.includes(name) ? invalid[name] : undefined) ?? serverErrors[name]
 
-  const focusField = (name: string) => formRef.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus()
+  const focusField = (name: string) => formRef.current?.querySelector<Control>(`[name="${name}"]`)?.focus()
 
-  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const onChange = (e: ChangeEvent<Control>) => {
     const { name, value } = e.target
     setValues((v) => ({ ...v, [name]: value }))
     setServerErrors((errors) => ({ ...errors, [name]: undefined }))
   }
 
-  const onBlur = (e: FocusEvent<HTMLInputElement>) => {
+  const onBlur = (e: FocusEvent<Control>) => {
     const left = e.target.name
     // Filled fields are included, so changing the password also re-checks its confirmation.
     const failed = names.filter((name) => invalid[name] && (name === left || values[name] !== ''))

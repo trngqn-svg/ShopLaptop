@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from '../../components/Button'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useOrderUpdate } from '../../hooks/useOrderUpdate'
 import type { OrderDto } from '../../types/orders'
-import { CancelOrderDialog } from './CancelOrderDialog'
 
 interface Props {
   orderId: number
@@ -21,7 +21,17 @@ export function CancelOrderButton({ orderId, cancel }: Props) {
   return (
     <>
       <Button variant="dangerGhost" onClick={() => setOpen(true)}>Cancel order</Button>
-      <CancelOrderDialog open={open} busy={isPending} onConfirm={() => update(undefined, () => setOpen(false))} onClose={() => setOpen(false)} />
+      <ConfirmDialog
+        open={open}
+        busy={isPending}
+        title="Cancel order?"
+        text="The order won’t be delivered. This can’t be undone; to get the items later, you would place a new order."
+        confirmLabel="Cancel order"
+        busyLabel="Cancelling…"
+        cancelLabel="Keep order"
+        onConfirm={() => update(undefined, () => setOpen(false))}
+        onClose={() => setOpen(false)}
+      />
     </>
   )
 }

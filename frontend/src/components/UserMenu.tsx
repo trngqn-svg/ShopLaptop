@@ -1,4 +1,4 @@
-import { ChevronDown, CircleUserRound, Heart, LogOut, Package } from 'lucide-react'
+import { ChevronDown, CircleUserRound, Heart, LogOut, Package, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router'
 import type { UserDto } from '../types/auth'
@@ -7,9 +7,10 @@ import { Avatar } from './Avatar'
 interface Props {
   user: UserDto
   onLogout: () => void
+  links?: { to: string; label: string; icon: LucideIcon }[]
 }
 
-const LINKS = [
+const SHOP_LINKS = [
   { to: '/profile', label: 'My profile', icon: CircleUserRound },
   { to: '/orders', label: 'My orders', icon: Package },
   { to: '/favorites', label: 'Favorites', icon: Heart },
@@ -18,7 +19,7 @@ const LINKS = [
 const itemClass = 'flex w-full cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors duration-150'
 const idleClass = 'text-ink-muted hover:bg-canvas hover:text-ink'
 
-export function UserMenu({ user, onLogout }: Props) {
+export function UserMenu({ user, onLogout, links = SHOP_LINKS }: Props) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -66,7 +67,7 @@ export function UserMenu({ user, onLogout }: Props) {
             <p className="truncate text-ink-muted">{user.email}</p>
           </div>
           <ul>
-            {LINKS.map(({ to, label, icon: Icon }) => (
+            {links.map(({ to, label, icon: Icon }) => (
               <li key={to}>
                 <NavLink to={to} onClick={() => setOpen(false)} className={({ isActive }) => `${itemClass} ${isActive ? 'bg-primary-soft text-primary' : idleClass}`}>
                   <Icon aria-hidden="true" className="size-4" />

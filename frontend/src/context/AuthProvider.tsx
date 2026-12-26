@@ -21,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = {
     user,
+    isAdmin: user?.roles.includes('Admin') ?? false,
     status,
     updateUser: setUser,
     login: async (body: Parameters<typeof authApi.login>[0]) => {

@@ -1,62 +1,68 @@
-import { useState, type FormEvent } from 'react'
+import { Laptop, Plus, SearchX } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '../../../components/Button'
 import { buttonClass } from '../../../components/buttonClass'
 import { EmptyState } from '../../../components/EmptyState'
 import { ErrorState } from '../../../components/ErrorState'
-import { FormField } from '../../../components/FormField'
-import { LoadingState } from '../../../components/LoadingState'
-import { Pagination } from '../../../components/Pagination'
-import { useProducts } from '../../../hooks/useProducts'
+import { FilterTabs } from '../../../components/FilterTabs'
+import { errorMessage } from '../../../lib/problem'
+import { AdminPageHeader } from '../AdminPageHeader'
+import { DataTable, type Column } from '../DataTable'
+import { ListFooter } from '../ListFooter'
+import { TableSkeleton } from '../TableSkeleton'
 import { AdminProductRow } from './AdminProductRow'
+import { ProductFilters } from './ProductFilters'
+import { ProductStats } from './ProductStats'
+import { PAGE_SIZES, useAdminProducts } from './useAdminProducts'
+
+const COLUMNS: Column[] = [{ label: 'Product' }, { label: 'Price' }, { label: 'Stock' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]
 
 export function AdminProductsPage() {
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState({ q: '', page: 1 })
-  const products = useProducts({ q: query.q || undefined, page: query.page, pageSize: 20, includeInactive: true, sort: 'name_asc' })
+  const list = useAdminProducts()
+  const { products } = list
+  const addLink = (
+    <Link to="/admin/products/new" className={buttonClass('primary')}>
+      <Plus aria-hidden="true" className="size-4" />
+      Add product
+    </Link>
+  )
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    setQuery({ q: search.trim(), page: 1 })
+  const table = () => {
+    if (products.isPending) return <TableSkeleton columns={COLUMNS} />
+    if (!products.data)
+      return <ErrorState title="We couldn’t load the products" message={errorMessage(products.error)} onRetry={() => products.refetch()} retrying={products.isFetching} />
+    if (list.totalCount === 0)
+      return list.isFiltered ? (
+        <EmptyState icon={SearchX} title="No products match" message="Try another search or remove a filter." action={<Button variant="secondary" onClick={list.clear}>Clear filters</Button>} />
+      ) : (
+        <EmptyState icon={Laptop} title="No products yet" message="Add the first laptop to start selling." action={addLink} />
+      )
+    return (
+      <>
+        <DataTable columns={COLUMNS}>
+          {list.rows.map((p) => <AdminProductRow key={p.id} product={p} />)}
+        </DataTable>
+        <ListFooter
+          page={list.page}
+          pageSize={list.pageSize}
+          totalCount={list.totalCount}
+          onChange={(page) => list.set({ page: String(page) })}
+          pageSizes={PAGE_SIZES}
+          onPageSize={(size) => list.set({ pageSize: String(size) })}
+        />
+      </>
+    )
   }
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Products</h1>
-        <Link to="/admin/products/new" className={buttonClass('primary')}>New product</Link>
+      <AdminPageHeader title="Products" description="Manage your laptops, their prices, stock and visibility in the shop." action={addLink} />
+      <ProductStats counts={products.data && list.counts} />
+      <div className="flex flex-col gap-4">
+        <FilterTabs label="Product groups" tabs={list.tabs} />
+        <ProductFilters filters={list.filters} onChange={list.set} />
+        {table()}
       </div>
-      <form onSubmit={submit} className="flex max-w-md items-end gap-3">
-        <FormField id="admin-q" label="Search by name or SKU" type="search" className="flex-1" maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button type="submit" variant="secondary">Search</Button>
-      </form>
-      {products.isPending ? (
-        <LoadingState />
-      ) : products.isError ? (
-        <ErrorState title="We couldn’t load the products" message={products.error.message} onRetry={() => products.refetch()} retrying={products.isFetching} />
-      ) : products.data.items.length === 0 ? (
-        <EmptyState title="No products found" />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-card bg-surface shadow-card">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-left text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Product</th>
-                  <th className="px-4 py-3 font-medium">Price</th>
-                  <th className="px-4 py-3 font-medium">Stock</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.data.items.map((p) => <AdminProductRow key={p.id} product={p} />)}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={products.data.page} pageSize={products.data.pageSize} totalCount={products.data.totalCount} onChange={(page) => setQuery({ ...query, page })} />
-        </>
-      )}
     </section>
   )
 }
