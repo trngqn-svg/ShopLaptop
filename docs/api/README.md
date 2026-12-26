@@ -46,3 +46,4 @@ Every endpoint goes through these steps, in order:
 | Chat | [chat.md](chat.md) | `Approved` |
 | Profile | [profile.md](profile.md) | `Approved` |
 | Dashboard | [dashboard.md](dashboard.md) | `Approved` |
+| Customers | [customers.md](customers.md) | `Approved` |

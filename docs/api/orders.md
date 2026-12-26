@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | `Approved` |
-| **Owner / last change** | Tran Trong Quan, 2026-12-25 |
+| **Owner / last change** | Tran Trong Quan, 2026-12-26 |
 | **Domain rules used** | [domain-model.md](../domain-model.md#entities) `Order`, `OrderItem`; [business rules](../domain-model.md#business-rules) 1–5, 7 |
 
 ## Summary
@@ -220,6 +220,7 @@ parameters:
   - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
   - { name: status,   in: query, schema: { $ref: OrderStatus }, description: "Only orders with this status" }
   - { name: all,      in: query, schema: { type: boolean, default: false } }
+  - { name: userId,   in: query, schema: { type: string }, description: "Only this user's orders. Needs all=true" }
 ```
 
 **Responses**
@@ -227,7 +228,7 @@ parameters:
 | Status | When | Body |
 |--------|------|------|
 | 200 | always, even when empty | `PagedResult<OrderSummaryDto>` |
-| 400 | bad `page` / `pageSize`, or unknown `status` | ProblemDetails + `errors.<param>` |
+| 400 | bad `page` / `pageSize`, unknown `status`, or `userId` without `all=true` | ProblemDetails + `errors.<param>` |
 | 401 | no / invalid token | — |
 | 403 | `all=true` without an Admin token | — |
 
@@ -244,6 +245,10 @@ parameters:
 | ORD-LIST-07 | a Customer token | GET `?all=true` | 403 |
 | ORD-LIST-08 | — | GET with no token | 401 |
 | ORD-LIST-09 | a Customer token | GET `?status=Lost` | 400, `errors.status` present |
+| ORD-LIST-10 | user A has a `Pending` and a `Cancelled` order, user B has a `Pending` one, an Admin token | GET `?all=true&userId=A`, then also `&status=Pending` | A's two orders with `totalCount` = 2, then only A's `Pending` one |
+| ORD-LIST-11 | an Admin token | GET `?all=true&userId=unknown` | 200, `items` = `[]` |
+| ORD-LIST-12 | a Customer token | GET `?all=true&userId=<someone else>` | 403 |
+| ORD-LIST-13 | a Customer token, then an Admin token | GET `?userId=<someone else>` without `all` | 400 both times, `errors.userId` present |
 
 ---
 
@@ -353,3 +358,4 @@ None. The defaults below were confirmed by the owner on 2026-12-22 and are now d
 |------|--------|-------------------------|
 | 2026-12-22 | Initial contract, `Approved` | the `test(orders)` commit |
 | 2026-12-25 | Orders charge `finalPrice`; optional `expectedTotal` check | the `test(orders)` sale commit |
+| 2026-12-26 | `listOrders` filter `userId` for the admin customer page, ORD-LIST-10 to 13 | the `test(customers)` commit |

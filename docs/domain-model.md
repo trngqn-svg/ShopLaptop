@@ -44,7 +44,7 @@ ChatAnswer 1──* ChatSuggestion *──1 Product
 
 **ProductImage**: `Id`, `ProductId`, `Url`, `SortOrder`. The first image by `SortOrder` is the thumbnail.
 
-**User**: `AppUser : IdentityUser` (in Infrastructure) adds `FullName` (≤200). Core entities refer to a user by `string UserId` only.
+**User**: `AppUser : IdentityUser` (in Infrastructure) adds `FullName` (≤200) and `CreatedAt` (UTC, null for accounts made before 2026-12-26, when it was added). A **customer** is any user without the `Admin` role. Core entities refer to a user by `string UserId` only.
 
 **UserAvatar** (table `UserAvatars`): `UserId` (PK and FK, cascade delete), `Image` (JPEG bytes, ≤ 64 KB). Kept out of `AppUser` so that reading users does not read pictures.
 

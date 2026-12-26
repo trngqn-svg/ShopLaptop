@@ -9,9 +9,12 @@ public static partial class PhoneNumber
     /// <summary>The compact form without spaces, dots and dashes, or null when it is not a phone number.</summary>
     public static string? Normalize(string? value)
     {
-        var phone = Separators().Replace(value ?? "", "");
+        var phone = Compact(value ?? "");
         return Valid().IsMatch(phone) ? phone : null;
     }
+
+    /// <summary>The text without spaces, dots and dashes, whether or not it is a phone number.</summary>
+    public static string Compact(string value) => Separators().Replace(value, "");
 
     [GeneratedRegex(@"[\s.\-]")]
     private static partial Regex Separators();

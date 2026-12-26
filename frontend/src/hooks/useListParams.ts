@@ -22,12 +22,15 @@ export function useListParams() {
   const set = (changes: Record<string, string>) =>
     setParams(searchWith(changes, new URLSearchParams(window.location.search)), { replace: Object.keys(changes).some((key) => TYPED.includes(key)) })
 
+  const pageSize = PAGE_SIZES.find((n) => n === Number(get('pageSize'))) ?? DEFAULT_PAGE_SIZE
+  const requestedPage = Math.max(1, Math.floor(Number(get('page'))) || 1)
+
+  // For lists that are read whole; the others send requestedPage and pageSize to the API.
   const paginate = <T,>(matches: T[]) => {
-    const pageSize = PAGE_SIZES.find((n) => n === Number(get('pageSize'))) ?? DEFAULT_PAGE_SIZE
     // The last page can disappear, e.g. when its only row leaves the open tab.
-    const page = Math.min(Math.max(1, Math.floor(Number(get('page'))) || 1), Math.max(1, Math.ceil(matches.length / pageSize)))
+    const page = Math.min(requestedPage, Math.max(1, Math.ceil(matches.length / pageSize)))
     return { page, pageSize, totalCount: matches.length, rows: matches.slice((page - 1) * pageSize, page * pageSize) }
   }
 
-  return { get, set, searchWith, paginate, clear: () => setParams({}) }
+  return { get, set, searchWith, pageSize, requestedPage, paginate, clear: () => setParams({}) }
 }

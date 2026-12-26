@@ -116,4 +116,49 @@ public class ListOrdersTests(ApiFactory factory) : OrderTestBase(factory)
 
         await RegisterTests.AssertValidationErrorAsync(await ListOrdersResponseAsync("?status=Lost", an.Token), "status");
     }
+
+    [Fact]
+    public async Task ORD_LIST_10_admin_filters_by_user()
+    {
+        var an = await RegisterCustomerAsync("an@example.com");
+        var binh = await RegisterCustomerAsync("binh@example.com");
+        var pending = await InsertOrderAsync(an.Id, "Pending", 1000);
+        var cancelled = await InsertOrderAsync(an.Id, "Cancelled", 1000);
+        await InsertOrderAsync(binh.Id, "Pending", 1000);
+        var admin = (await TokenAsync("admin"))!;
+
+        var all = await ListOrdersAsync($"?all=true&userId={an.Id}", admin);
+        var onlyPending = await ListOrdersAsync($"?all=true&userId={an.Id}&status=Pending", admin);
+
+        Assert.Equal([cancelled, pending], all.Items.Select(o => o.Id));
+        Assert.Equal(2, all.TotalCount);
+        Assert.Equal([pending], onlyPending.Items.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task ORD_LIST_11_unknown_user_has_no_orders()
+    {
+        await InsertOrderAsync((await RegisterCustomerAsync()).Id, "Pending", 1000);
+
+        Assert.Empty((await ListOrdersAsync("?all=true&userId=unknown", (await TokenAsync("admin"))!)).Items);
+    }
+
+    [Fact]
+    public async Task ORD_LIST_12_customer_cannot_filter_by_user()
+    {
+        var an = await RegisterCustomerAsync("an@example.com");
+        var binh = await RegisterCustomerAsync("binh@example.com");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await ListOrdersResponseAsync($"?all=true&userId={binh.Id}", an.Token)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ORD_LIST_13_user_filter_needs_all()
+    {
+        var an = await RegisterCustomerAsync("an@example.com");
+        var binh = await RegisterCustomerAsync("binh@example.com");
+
+        foreach (var token in new[] { an.Token, await TokenAsync("admin") })
+            await RegisterTests.AssertValidationErrorAsync(await ListOrdersResponseAsync($"?userId={binh.Id}", token), "userId");
+    }
 }

@@ -6,4 +6,5 @@ namespace ShopLaptop.Infrastructure.Identity;
 public class AppUser : IdentityUser
 {
     public string FullName { get; set; } = "";
+    public DateTime? CreatedAt { get; set; } // null: made before this was recorded
 }
