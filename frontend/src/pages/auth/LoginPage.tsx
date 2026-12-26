@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { FormField } from '../../components/FormField'
@@ -13,7 +13,6 @@ import { emailError } from '../../lib/authRules'
 export function LoginPage() {
   const { user, login } = useAuth()
   const next = useNextPath()
-  const navigate = useNavigate()
   const showToast = useToast()
   const { form, field, failure, busy } = useForm({
     initial: { email: '', password: '' },
@@ -24,10 +23,10 @@ export function LoginPage() {
     send: async (values) => {
       await login(values)
       showToast({ title: 'You’re logged in.' })
-      navigate(next, { replace: true })
     },
   })
 
+  // Also the redirect after a successful submit: only now is the role known.
   if (user) return <Navigate to={next} replace />
 
   return (

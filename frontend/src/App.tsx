@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router'
 import { ApiError } from './api/client'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { AuthProvider } from './context/AuthProvider'
 import { CartProvider } from './context/CartProvider'
+import { ToastProvider } from './context/ToastProvider'
 import { AdminBrandsPage } from './pages/admin/AdminBrandsPage'
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
@@ -36,18 +37,25 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   {
-    element: <Layout />,
+    // Above both layouts, so a toast survives moving between the storefront and the admin area.
+    element: <ToastProvider><Outlet /></ToastProvider>,
     children: [
-      { index: true, element: <ProductListPage /> },
-      { path: 'products/:slug', element: <ProductDetailPage /> },
-      { path: 'cart', element: <CartPage /> },
-      { path: 'login', element: <LoginPage /> },
-      { path: 'register', element: <RegisterPage /> },
-      { path: 'checkout', element: <RequireAuth><CheckoutPage /></RequireAuth> },
-      { path: 'favorites', element: <RequireAuth><FavoritesPage /></RequireAuth> },
-      { path: 'profile', element: <RequireAuth><ProfilePage /></RequireAuth> },
-      { path: 'orders', element: <RequireAuth><MyOrdersPage /></RequireAuth> },
-      { path: 'orders/:id', element: <RequireAuth><OrderDetailPage /></RequireAuth> },
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <ProductListPage /> },
+          { path: 'products/:slug', element: <ProductDetailPage /> },
+          { path: 'cart', element: <CartPage /> },
+          { path: 'login', element: <LoginPage /> },
+          { path: 'register', element: <RegisterPage /> },
+          { path: 'checkout', element: <RequireAuth><CheckoutPage /></RequireAuth> },
+          { path: 'favorites', element: <RequireAuth><FavoritesPage /></RequireAuth> },
+          { path: 'profile', element: <RequireAuth><ProfilePage /></RequireAuth> },
+          { path: 'orders', element: <RequireAuth><MyOrdersPage /></RequireAuth> },
+          { path: 'orders/:id', element: <RequireAuth><OrderDetailPage /></RequireAuth> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
       {
         path: 'admin',
         element: <RequireAuth role="Admin"><AdminLayout /></RequireAuth>,
@@ -59,10 +67,11 @@ const router = createBrowserRouter([
           { path: 'brands', element: <AdminBrandsPage /> },
           { path: 'categories', element: <AdminCategoriesPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },
+          { path: 'orders/:id', element: <OrderDetailPage admin /> },
           { path: 'reviews', element: <AdminReviewsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ])

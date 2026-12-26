@@ -11,7 +11,7 @@ interface Props {
 
 export function OrdersTable({ orders }: Props) {
   return (
-    <div className="overflow-x-auto rounded-card bg-surface shadow-card">
+    <div className="relative overflow-x-auto rounded-card bg-surface shadow-card">
       <table className="w-full text-sm">
         <thead className="border-b border-border text-left text-ink-muted">
           <tr>
@@ -27,7 +27,7 @@ export function OrdersTable({ orders }: Props) {
           {orders.map((o) => (
             <tr key={o.id} className="border-b border-border last:border-0">
               <td className="px-4 py-3">
-                <Link to={`/orders/${o.id}`} state={FROM_ORDER_LIST} className="font-medium text-primary hover:underline">#{o.id}</Link>
+                <Link to={`/admin/orders/${o.id}`} state={FROM_ORDER_LIST} className="font-medium text-primary hover:underline">#{o.id}</Link>
               </td>
               <td className="px-4 py-3">{o.customerEmail}</td>
               <td className="px-4 py-3 text-ink-muted">{formatDate(o.createdAt)}</td>

@@ -38,7 +38,7 @@ export function AdminProductsPage() {
         <EmptyState title="No products found" />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-card bg-surface shadow-card">
+          <div className="relative overflow-x-auto rounded-card bg-surface shadow-card">
             <table className="w-full text-sm">
               <thead className="border-b border-border text-left text-ink-muted">
                 <tr>

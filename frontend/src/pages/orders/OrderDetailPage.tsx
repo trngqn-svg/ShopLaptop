@@ -1,6 +1,6 @@
 import { PackageX } from 'lucide-react'
 import { useEffect } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { cancelOrder } from '../../api/orders'
 import { buttonClass } from '../../components/buttonClass'
@@ -23,12 +23,14 @@ import { PaymentMethod } from './PaymentMethod'
 import { ShippingInformation } from './ShippingInformation'
 import { useJustPlaced } from './useJustPlaced'
 
-export function OrderDetailPage() {
+// /orders/:id is the customer's view; `admin` is /admin/orders/:id, with the status actions.
+export function OrderDetailPage({ admin = false }: { admin?: boolean }) {
   const id = Number(useParams().id)
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const { state } = useLocation()
   const order = useOrder(id)
   const justPlaced = useJustPlaced(id)
+  const listUrl = admin ? '/admin/orders' : '/orders'
 
   // The list and checkout pages may have been scrolled down.
   useEffect(() => {
@@ -41,24 +43,24 @@ export function OrderDetailPage() {
         icon={PackageX}
         title="Order not found"
         message="It doesn’t exist, or this account can’t open it."
-        action={<Link to="/orders" className={buttonClass('primary')}>Back to orders</Link>}
+        action={<Link to={listUrl} className={buttonClass('primary')}>Back to orders</Link>}
       />
     )
   if (order.isPending) return <OrderDetailSkeleton />
   if (order.isError) return <ErrorState title="We couldn’t load this order" message={errorMessage(order.error)} onRetry={() => order.refetch()} retrying={order.isFetching} />
 
   const o = order.data
-  const isAdmin = user?.roles.includes('Admin') ?? false
   const isOwner = user?.id === o.userId
+  if (isAdmin && !admin && !isOwner) return <Navigate to={`/admin/orders/${o.id}`} replace />
 
   return (
     <article className={orderPage}>
       {justPlaced ? (
         <OrderConfirmation order={o} />
       ) : (
-        <OrderHeader order={o} listUrl={isOwner ? '/orders' : '/admin/orders'} cameFromList={(state as OrderPageState | null)?.fromList === true} />
+        <OrderHeader order={o} listUrl={listUrl} cameFromList={(state as OrderPageState | null)?.fromList === true} />
       )}
-      {isAdmin && !justPlaced && <AdminOrderActions order={o} />}
+      {admin && <AdminOrderActions order={o} />}
       <div className={orderGrid}>
         <div className="flex min-w-0 flex-col gap-6">
           <OrderStatusTimeline status={o.status} />
@@ -70,7 +72,7 @@ export function OrderDetailPage() {
           <PaymentMethod status={o.status} />
         </aside>
       </div>
-      {isOwner && !isAdmin && !justPlaced && o.status === 'Pending' && (
+      {isOwner && !admin && !justPlaced && o.status === 'Pending' && (
         <div className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
           You can cancel this order until the shop confirms it.
           <CancelOrderButton orderId={o.id} cancel={cancelOrder} />
