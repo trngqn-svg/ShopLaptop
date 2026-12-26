@@ -12,6 +12,7 @@ import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminCustomerDetailPage } from './pages/admin/customers/AdminCustomerDetailPage'
 import { AdminCustomersPage } from './pages/admin/customers/AdminCustomersPage'
 import { AdminDashboardPage } from './pages/admin/dashboard/AdminDashboardPage'
+import { AiInsightsPage } from './pages/admin/insights/AiInsightsPage'
 import { AdminOrderDetailPage } from './pages/admin/orders/AdminOrderDetailPage'
 import { AdminOrdersPage } from './pages/admin/orders/AdminOrdersPage'
 import { AdminProductsPage } from './pages/admin/products/AdminProductsPage'
@@ -66,6 +67,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="dashboard" replace /> },
           { path: 'dashboard', element: <AdminDashboardPage /> },
+          { path: 'ai-insights', element: <AiInsightsPage /> },
           { path: 'products', element: <AdminProductsPage /> },
           { path: 'products/new', element: <ProductFormPage /> },
           { path: 'products/:id', element: <ProductFormPage /> },
