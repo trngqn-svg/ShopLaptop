@@ -1,9 +1,15 @@
-import { ClipboardList, Laptop, LayoutDashboard, MessageSquare, Shapes, Tag, Users } from 'lucide-react'
+import { ClipboardList, Laptop, LayoutDashboard, MessageSquare, Shapes, Sparkles, Tag, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { NavLink } from 'react-router'
 
 const GROUPS = [
-  { title: 'Overview', links: [{ to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
+  {
+    title: 'Overview',
+    links: [
+      { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/admin/ai-insights', label: 'AI Insights', icon: Sparkles },
+    ],
+  },
   {
     title: 'Catalog',
     links: [

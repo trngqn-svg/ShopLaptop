@@ -3,20 +3,16 @@ import { ErrorState } from '../../../components/ErrorState'
 import { SkeletonBar } from '../../../components/SkeletonBar'
 import { StockBadge } from '../../../components/StockBadge'
 import { useDashboard } from '../../../hooks/useDashboard'
-import { useListParams } from '../../../hooks/useListParams'
+import { usePeriod } from '../../../hooks/usePeriod'
 import { errorMessage } from '../../../lib/problem'
-import type { DashboardDays } from '../../../types/dashboard'
 import { AdminPageHeader } from '../AdminPageHeader'
 import { StatCards } from '../StatCards'
 import { ProductListCard } from './ProductListCard'
 import { RecentOrders } from './RecentOrders'
 import { SalesSection } from './SalesSection'
 
-const DAYS: DashboardDays[] = [7, 30, 90]
-
 export function AdminDashboardPage() {
-  const { get, set } = useListParams()
-  const days = DAYS.find((d) => String(d) === get('days')) ?? 30
+  const { days, setDays } = usePeriod()
   const dashboard = useDashboard(days)
 
   const content = () => {
@@ -54,7 +50,7 @@ export function AdminDashboardPage() {
             />
           </div>
         </section>
-        <SalesSection sales={sales} days={days} busy={dashboard.isPlaceholderData} onDaysChange={(value) => set({ days: value })} />
+        <SalesSection sales={sales} days={days} busy={dashboard.isPlaceholderData} onDaysChange={setDays} />
       </>
     )
   }

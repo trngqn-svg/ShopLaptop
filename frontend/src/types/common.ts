@@ -6,6 +6,9 @@ export interface PagedResult<T> {
   totalCount: number
 }
 
+// The periods of the admin statistics (docs/api/dashboard.md, ai-insights.md).
+export type PeriodDays = 7 | 30 | 90
+
 // RFC 7807 body returned for every error by the API.
 export interface ProblemDetails {
   type?: string

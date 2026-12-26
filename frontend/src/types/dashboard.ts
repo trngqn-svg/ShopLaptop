@@ -44,5 +44,3 @@ export interface DashboardDto {
   attention: AttentionDto
   sales: SalesDto
 }
-
-export type DashboardDays = 7 | 30 | 90

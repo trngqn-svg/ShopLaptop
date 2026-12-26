@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getDashboard } from '../api/dashboard'
-import type { DashboardDays } from '../types/dashboard'
+import type { PeriodDays } from '../types/common'
 
-export function useDashboard(days: DashboardDays) {
+export function useDashboard(days: PeriodDays) {
   return useQuery({
     queryKey: ['dashboard', days],
     queryFn: ({ signal }) => getDashboard(days, signal),

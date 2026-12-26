@@ -1,9 +1,10 @@
 import { Banknote, CircleX, ClipboardList, Hourglass } from 'lucide-react'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
-import { SelectField } from '../../../components/SelectField'
 import { formatDay, formatPrice } from '../../../lib/format'
 import { ORDER_STATUSES } from '../../../lib/orderStatus'
-import type { DashboardDays, SalesDto } from '../../../types/dashboard'
+import type { PeriodDays } from '../../../types/common'
+import type { SalesDto } from '../../../types/dashboard'
+import { PeriodSelect } from '../PeriodSelect'
 import { SectionCard } from '../SectionCard'
 import { StatCards } from '../StatCards'
 import { DailyChart } from './DailyChart'
@@ -11,12 +12,10 @@ import { ProductListCard } from './ProductListCard'
 
 interface Props {
   sales: SalesDto
-  days: DashboardDays
+  days: PeriodDays
   busy: boolean // another period is loading
   onDaysChange: (days: string) => void
 }
-
-const PERIODS = [7, 30, 90].map((n) => ({ value: String(n), label: `Last ${n} days` }))
 
 export function SalesSection({ sales, days, busy, onDaysChange }: Props) {
   const { daily, ordersByStatus } = sales
@@ -28,7 +27,7 @@ export function SalesSection({ sales, days, busy, onDaysChange }: Props) {
           <h2 id="sales-heading" className="text-lg font-semibold">Sales</h2>
           <p className="text-sm text-ink-muted">{formatDay(sales.from)} – {formatDay(sales.to)}. Revenue is delivered orders, on the day they were placed.</p>
         </div>
-        <SelectField id="dashboard-days" label="Period" options={PERIODS} value={String(days)} onChange={(e) => onDaysChange(e.target.value)} />
+        <PeriodSelect days={days} onChange={onDaysChange} />
       </div>
       <div aria-busy={busy} className={`flex flex-col gap-4 transition-opacity duration-150 ${busy ? 'opacity-50' : ''}`}>
         <StatCards
