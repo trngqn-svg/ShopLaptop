@@ -318,4 +318,42 @@ public class GetAiInsightsTests(ApiFactory factory) : ReviewTestBase(factory)
         Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync(InsightsPath)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await GetAsync(InsightsPath, "customer")).StatusCode);
     }
+
+    private Task<Guid> GpuAnswerAsync(params string[] gpus) => AnswerAsync([.. gpus.Select(g => new Search { Gpus = [g] })]);
+
+    [Fact]
+    public async Task AI_GET_17_spellings_of_one_gpu_are_one_value()
+    {
+        foreach (var gpu in new[] { "4070", "4070", "RTX 4070", "rtx4070", "NVIDIA GeForce RTX 4070 Laptop GPU", "RTX 4070 Ti" })
+            await GpuAnswerAsync(gpu);
+        await GpuAnswerAsync("4070", "RTX 4070");
+
+        var gpus = (await InsightsAsync()).Demand.Gpus;
+
+        Assert.Equal([("RTX 4070", 6), ("RTX 4070 Ti", 1)], gpus.Select(g => (g.Value, g.AnswerCount)));
+    }
+
+    [Fact]
+    public async Task AI_GET_18_no_match_counts_every_spelling_of_the_gpu()
+    {
+        await AnswerAsync(new Search(0) { Gpus = ["4070"] }, new Search(2) { Gpus = ["RTX 4070"] });
+        await AnswerAsync(new Search(0) { Gpus = ["4070"] }, new Search(0) { Gpus = ["RTX 4070"] });
+
+        var gpu = Assert.Single((await InsightsAsync()).Demand.Gpus);
+
+        Assert.Equal(("RTX 4070", 2, 1), (gpu.Value, gpu.AnswerCount, gpu.NoMatchCount));
+    }
+
+    [Fact]
+    public async Task AI_GET_19_a_gpu_is_in_the_shop_under_any_spelling()
+    {
+        await CreateAsync(("gpu", "NVIDIA RTX 4060"));
+        foreach (var gpu in new[] { "GeForce RTX 4060", "RTX 4060 Ti", "RTX", "Arc" }) await GpuAnswerAsync(gpu);
+
+        var gpus = (await InsightsAsync()).Demand.Gpus;
+
+        Assert.Equal(
+            [("Arc", false), ("GeForce RTX 4060", true), ("RTX", true), ("RTX 4060 Ti", false)],
+            gpus.Select(g => (g.Value, g.InShop)));
+    }
 }

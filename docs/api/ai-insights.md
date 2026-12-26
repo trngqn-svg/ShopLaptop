@@ -25,8 +25,13 @@ Out of scope for this version: the conversations (never stored), orders that fol
 **Demand**: for each kind of filter, the values the assistant searched for.
 - The kinds are brand, category, CPU, GPU, RAM and storage. Each list has the 10 values with the most answers, then alphabetical ignoring case (RAM and storage: smallest number first).
 - Text values that differ only in upper and lower case are one value, shown in the spelling recorded most often (a tie: the first in ordinal order).
+- **GPU names** are one value when they mean the same card: "4070", "RTX 4070", "rtx4070" and "NVIDIA GeForce RTX 4070 Laptop GPU".
+  - They are compared without upper and lower case, spaces, dashes and the words NVIDIA, GeForce, AMD, Radeon, RTX, GTX, RX, Laptop and GPU. If nothing is left ("RTX" alone), the whole text is compared.
+  - What remains must be equal, so "RTX 4070 Ti" is another card.
+  - Shown is the spelling recorded most often among those with RTX, GTX or RX, so "RTX 4070" wins from "4070". Without one, the general rule applies.
+  - This happens when reading. The records do not change, so older ones are counted correctly too, and `latestMisses` still shows them as recorded.
 - `noMatchCount` counts the answers where **every** search with this value found nothing. The cause can be another filter of the same search, such as the price.
-- `inShop` says whether an active product has this value **now**, matched as the assistant's search does: whole name for brand and category, part of the name for CPU and GPU, the same number for RAM and storage, never case-sensitive. A value with `inShop` = false is something the shop could consider selling.
+- `inShop` says whether an active product has this value **now**, matched as the assistant's search does: whole name for brand and category, part of the name for CPU and GPU, the same number for RAM and storage, never case-sensitive. A GPU also counts when a product's card is the same one by the rule above. A value with `inShop` = false is something the shop could consider selling.
 
 **Budget**: the `MaxPrice` of the answer's **first** search that has one. Later searches are often looser because the first one found nothing.
 
@@ -187,6 +192,9 @@ Tests write the chat records directly to the test database, because a real answe
 | AI-GET-14 | recorded answers | GET | no `answerId` or answer id anywhere in the body |
 | AI-GET-15 | an Admin token | GET `?days=0`, `?days=31`, `?days=abc` | 400 each time, `errors.days` present |
 | AI-GET-16 | — | GET with no token, then with a Customer token | 401, then 403 |
+| AI-GET-17 | GPUs, one answer each: "4070" twice, "RTX 4070", "rtx4070", "NVIDIA GeForce RTX 4070 Laptop GPU"; one answer that searched "4070" and then "RTX 4070"; one with "RTX 4070 Ti" | GET | "RTX 4070" with `answerCount` = 6 and "RTX 4070 Ti" with 1 |
+| AI-GET-18 | "4070" found nothing and "RTX 4070" 2 results in answer A; both found nothing in B | GET | "RTX 4070": `answerCount` = 2, `noMatchCount` = 1 |
+| AI-GET-19 | an active product with GPU "NVIDIA RTX 4060"; searches for "GeForce RTX 4060", "RTX 4060 Ti", "RTX", "Arc" | GET | four values; `inShop` is true for "GeForce RTX 4060" and "RTX", false for the others |
 
 ---
 
@@ -197,9 +205,11 @@ None. Decided by the owner on 2026-12-26:
 1. **Budget brackets** are up to 15, 20, 30 and 50 million, then above, fixed in the code. They split the shop's prices of that day (9 to 70 million) reasonably.
 2. **Single searches that found nothing are shown**: the latest 10 with their filters and the day only. They hold no messages and nothing about the visitor.
 3. **Only numbers, no AI-written summary.** It would use up the free Gemini quota that visitors share, and could state things the numbers do not show.
+4. **"RTX 4070 Ti" is another card than "RTX 4070".** It is a different product with its own price.
 
 ## Changelog
 
 | Date | Change | Tests updated in commit |
 |------|--------|-------------------------|
 | 2026-12-26 | Initial contract, `Approved` | the `test(ai-insights)` commit |
+| 2026-12-26 | Different spellings of one GPU count as one value, AI-GET-17 to 19. `Approved` | the `test(chat)` fallback commit |

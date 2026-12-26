@@ -27,7 +27,7 @@ public abstract class ChatTestBase(ApiFactory factory) : ProductTestBase(factory
     }
 
     // Its own host per test, so the in-memory daily counts start at zero.
-    protected HttpClient ChatHost(int guestLimit = 100, int userLimit = 100, int timeoutSeconds = 30, bool useFake = true)
+    protected HttpClient ChatHost(int guestLimit = 100, int userLimit = 100, int timeoutSeconds = 30, bool useFake = true, Action<IWebHostBuilder>? configure = null)
     {
         var host = Factory.WithWebHostBuilder(builder =>
         {
@@ -36,6 +36,7 @@ public abstract class ChatTestBase(ApiFactory factory) : ProductTestBase(factory
             builder.UseSetting("Chat:TimeoutSeconds", timeoutSeconds.ToString());
             builder.UseSetting("Gemini:ApiKey", ""); // never the developer's real key
             if (useFake) builder.ConfigureTestServices(services => services.AddSingleton<IChatModel>(_model));
+            configure?.Invoke(builder);
         });
         _hosts.Add(host);
         return host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
