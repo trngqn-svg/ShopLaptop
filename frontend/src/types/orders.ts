@@ -47,4 +47,5 @@ export interface OrderQuery {
   pageSize?: number
   status?: OrderStatus
   all?: boolean
+  userId?: string // Admin, with all
 }
