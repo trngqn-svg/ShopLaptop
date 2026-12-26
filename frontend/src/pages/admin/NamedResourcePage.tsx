@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus, SearchX } from 'lucide-react'
+import { Plus, SearchX, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
 import { Modal } from '../../components/Modal'
 import { SearchField } from '../../components/SearchField'
 import { SelectField } from '../../components/SelectField'
+import { useListParams } from '../../hooks/useListParams'
 import { useAllProducts } from '../../hooks/useProducts'
 import { errorMessage } from '../../lib/problem'
 import type { BrandDto, ProductSummaryDto } from '../../types/catalog'
@@ -22,6 +22,8 @@ import { TableSkeleton } from './TableSkeleton'
 interface Props {
   title: string // "Brands"
   label: string // "Brand"
+  description: string
+  icon?: LucideIcon // see NamedItemRow
   queryKey: 'brands' | 'categories'
   productFilter: 'brandId' | 'categoryId' // the Products page filter
   idOf: (product: ProductSummaryDto) => number
@@ -31,34 +33,25 @@ interface Props {
   remove: (id: number) => Promise<void>
 }
 
-const PAGE_SIZE = 20
 const SORT_OPTIONS = [
   { value: '', label: 'Name: A to Z' },
   { value: 'name_desc', label: 'Name: Z to A' },
 ]
 
 // Brands and categories share one contract shape, so they share one admin page.
-// The API returns the whole list (at most 100), so search, sort and paging happen here. They live in the URL, so Back keeps them.
-export function NamedResourcePage({ title, label, queryKey, productFilter, idOf, list, create, update, remove }: Props) {
+// The API returns the whole list (at most 100), so search, sort and paging happen here.
+export function NamedResourcePage({ title, label, description, icon, queryKey, productFilter, idOf, list, create, update, remove }: Props) {
   const noun = label.toLowerCase()
   const plural = title.toLowerCase()
   const id = useId()
-  const [params, setParams] = useSearchParams()
+  const { get, set, paginate } = useListParams()
   const items = useQuery({ queryKey: [queryKey], queryFn: ({ signal }) => list(signal) })
   const products = useAllProducts()
   const [dialog, setDialog] = useState<{ item?: BrandDto } | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const q = params.get('q') ?? ''
-  const sort = params.get('sort') === 'name_desc' ? 'name_desc' : ''
-  const set = (changes: Record<string, string>) => {
-    const next = new URLSearchParams(params)
-    for (const [key, value] of Object.entries({ page: '', ...changes })) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    setParams(next, { replace: 'q' in changes })
-  }
+  const q = get('q')
+  const sort = get('sort') === 'name_desc' ? 'name_desc' : ''
 
   const all = items.data?.items ?? []
   const refresh = [queryKey, 'products', 'product'] // products show brand and category names
@@ -74,21 +67,22 @@ export function NamedResourcePage({ title, label, queryKey, productFilter, idOf,
     if (items.isPending) return <TableSkeleton columns={columns} />
     if (!items.data)
       return <ErrorState title={`We couldn’t load the ${plural}`} message={errorMessage(items.error)} onRetry={() => items.refetch()} retrying={items.isFetching} />
-    if (all.length === 0) return <EmptyState title={`No ${plural} yet`} message={`Add the first ${noun} to group your laptops.`} action={addButton} />
+    if (all.length === 0) return <EmptyState neutral icon={icon} title={`No ${plural} yet`} message={`Add the first ${noun} to group your laptops.`} action={addButton} />
     const matches = all.filter((item) => item.name.toLowerCase().includes(q.trim().toLowerCase()))
     if (matches.length === 0)
-      return <EmptyState icon={SearchX} title={`No ${plural} match “${q}”`} message="Check the spelling or try a shorter name." action={<Button variant="secondary" onClick={() => set({ q: '' })}>Clear search</Button>} />
+      return <EmptyState neutral icon={SearchX} title={`No ${plural} match “${q}”`} message="Check the spelling or try a shorter name." action={<Button variant="secondary" onClick={() => set({ q: '' })}>Clear search</Button>} />
 
     const sorted = matches.toSorted((a, b) => a.name.localeCompare(b.name) * (sort ? -1 : 1))
-    const page = Math.min(Math.max(1, Math.floor(Number(params.get('page'))) || 1), Math.ceil(sorted.length / PAGE_SIZE))
+    const { rows, page, pageSize, totalCount } = paginate(sorted)
     return (
       <>
         <DataTable columns={columns}>
-          {sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
+          {rows.map((item) => (
             <NamedItemRow
               key={item.id}
               item={item}
               noun={noun}
+              icon={icon}
               productCount={products.data?.filter((p) => idOf(p) === item.id).length}
               productsUrl={`/admin/products?${productFilter}=${item.id}`}
               refresh={refresh}
@@ -97,7 +91,7 @@ export function NamedResourcePage({ title, label, queryKey, productFilter, idOf,
             />
           ))}
         </DataTable>
-        <ListFooter page={page} pageSize={PAGE_SIZE} totalCount={sorted.length} unit={sorted.length === 1 ? noun : plural} onChange={(n) => set({ page: String(n) })} />
+        <ListFooter page={page} pageSize={pageSize} totalCount={totalCount} unit={totalCount === 1 ? noun : plural} onChange={(n) => set({ page: String(n) })} />
       </>
     )
   }
@@ -105,7 +99,7 @@ export function NamedResourcePage({ title, label, queryKey, productFilter, idOf,
   const editing = dialog?.item
   return (
     <section className="flex flex-col gap-6">
-      <AdminPageHeader title={title} description={`Manage laptop ${plural} in your product catalog.`} action={addButton} />
+      <AdminPageHeader title={title} description={description} action={addButton} />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <SearchField id={`search-${queryKey}`} label={`Search ${plural}`} value={q} onSearch={(text) => set({ q: text })} />

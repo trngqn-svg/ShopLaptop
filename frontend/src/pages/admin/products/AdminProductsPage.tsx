@@ -13,7 +13,7 @@ import { TableSkeleton } from '../TableSkeleton'
 import { AdminProductRow } from './AdminProductRow'
 import { ProductFilters } from './ProductFilters'
 import { ProductStats } from './ProductStats'
-import { PAGE_SIZES, useAdminProducts } from './useAdminProducts'
+import { useAdminProducts } from './useAdminProducts'
 
 const COLUMNS: Column[] = [{ label: 'Product' }, { label: 'Price' }, { label: 'Stock' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]
 
@@ -33,9 +33,9 @@ export function AdminProductsPage() {
       return <ErrorState title="We couldn’t load the products" message={errorMessage(products.error)} onRetry={() => products.refetch()} retrying={products.isFetching} />
     if (list.totalCount === 0)
       return list.isFiltered ? (
-        <EmptyState icon={SearchX} title="No products match" message="Try another search or remove a filter." action={<Button variant="secondary" onClick={list.clear}>Clear filters</Button>} />
+        <EmptyState neutral icon={SearchX} title="No products match" message="Try another search or remove a filter." action={<Button variant="secondary" onClick={list.clear}>Clear filters</Button>} />
       ) : (
-        <EmptyState icon={Laptop} title="No products yet" message="Add the first laptop to start selling." action={addLink} />
+        <EmptyState neutral icon={Laptop} title="No products yet" message="Add the first laptop to start selling." action={addLink} />
       )
     return (
       <>
@@ -47,7 +47,6 @@ export function AdminProductsPage() {
           pageSize={list.pageSize}
           totalCount={list.totalCount}
           onChange={(page) => list.set({ page: String(page) })}
-          pageSizes={PAGE_SIZES}
           onPageSize={(size) => list.set({ pageSize: String(size) })}
         />
       </>

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 interface Props {
   label: string
-  tabs: { label: string; search: string; selected: boolean }[]
+  tabs: { label: string; search: string; selected: boolean; count?: number }[] // count: rows waiting for someone, shown when above 0
 }
 
 // Quick filters of a list. Each tab is a link that sets the page's query string.
@@ -29,6 +29,7 @@ export function FilterTabs({ label, tabs }: Props) {
               className="block border-b-2 border-transparent px-4 py-3 text-sm font-medium text-ink-muted transition-colors duration-150 -outline-offset-2 hover:text-ink active:bg-canvas aria-[current]:border-primary aria-[current]:text-primary"
             >
               {t.label}
+              {!!t.count && <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums">{t.count}</span>}
             </Link>
           </li>
         ))}

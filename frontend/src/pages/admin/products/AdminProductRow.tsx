@@ -36,7 +36,7 @@ export function AdminProductRow({ product }: { product: ProductSummaryDto }) {
     <tr>
       <td>
         <div className="flex items-center gap-3">
-          <ProductImage src={product.thumbnailUrl} alt="" className="size-12 shrink-0 overflow-hidden rounded-control text-center leading-tight" />
+          <ProductImage thumbnail src={product.thumbnailUrl} alt="" className="size-10 shrink-0 rounded-control" />
           <div className="min-w-0">
             <Link {...editLink} className="font-medium transition-colors duration-150 hover:text-primary">{name}</Link>
             <p className="text-xs text-ink-muted">{product.sku} · {product.brand.name} · {product.category.name}</p>

@@ -1,4 +1,4 @@
-import { Laptop, Pencil, Trash2 } from 'lucide-react'
+import { Laptop, Pencil, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ActionMenu } from '../../components/ActionMenu'
@@ -11,6 +11,7 @@ import { rowActionClass } from './rowActionClass'
 interface Props {
   item: BrandDto // BrandDto and CategoryDto have the same shape
   noun: string
+  icon?: LucideIcon // the same for every row; without it, the first letter of the name
   productCount: number | undefined // undefined while unknown
   productsUrl: string
   refresh: string[]
@@ -18,7 +19,7 @@ interface Props {
   onEdit: () => void
 }
 
-export function NamedItemRow({ item, noun, productCount, productsUrl, refresh, remove, onEdit }: Props) {
+export function NamedItemRow({ item, noun, icon: Icon, productCount, productsUrl, refresh, remove, onEdit }: Props) {
   const { id, name, slug } = item
   const showToast = useToast()
   const [confirming, setConfirming] = useState(false)
@@ -40,7 +41,7 @@ export function NamedItemRow({ item, noun, productCount, productsUrl, refresh, r
     <tr>
       <td>
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border bg-canvas text-sm font-semibold text-ink-muted uppercase">{[...name][0]}</span>
+          <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border bg-canvas text-sm font-semibold text-ink-muted uppercase">{Icon ? <Icon className="size-4.5" /> : [...name][0]}</span>
           <span className="font-medium wrap-anywhere">{name}</span>
         </div>
       </td>

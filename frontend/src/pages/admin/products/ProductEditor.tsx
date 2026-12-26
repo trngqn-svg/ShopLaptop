@@ -11,6 +11,7 @@ import { useToast } from '../../../hooks/useToast'
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
 import { errorMessage } from '../../../lib/problem'
 import type { ProductDto } from '../../../types/catalog'
+import { Breadcrumb } from '../Breadcrumb'
 import { ProductMainFields } from './ProductMainFields'
 import { ProductSideFields } from './ProductSideFields'
 import { SaleForm } from './SaleForm'
@@ -52,11 +53,9 @@ export function ProductEditor({ product }: { product?: ProductDto }) {
   const title = product ? `Edit ${product.name}` : 'Add product'
   return (
     <section className="flex flex-col gap-6 [&_:is(input,select,textarea)]:scroll-mt-20">
-      <nav aria-label="Breadcrumb" className="-mb-4 text-sm text-ink-muted">
-        <Link to={listUrl} className="rounded-control transition-colors duration-150 hover:text-ink">Products</Link> / <span aria-current="page">{product ? 'Edit product' : 'Add product'}</span>
-      </nav>
+      <div className="-mb-4"><Breadcrumb to={listUrl} parent="Products" current={product ? 'Edit product' : 'Add product'} /></div>
       <div className="z-10 -mx-2 flex flex-wrap items-center justify-between gap-3 bg-canvas px-2 py-3 sm:sticky sm:top-16">
-        <h1 className="min-w-0 text-2xl font-bold wrap-anywhere">{title}</h1>
+        <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{title}</h1>
         <div className="flex gap-3">
           <Link to={listUrl} className={buttonClass('secondary')}>Cancel</Link>
           <Button type="submit" form={FORM_ID} loading={busy}>{busy ? 'Saving…' : 'Save product'}</Button>

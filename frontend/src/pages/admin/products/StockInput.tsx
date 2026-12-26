@@ -59,10 +59,10 @@ export function StockInput({ productId, name, stock, onClose }: Props) {
           onKeyDown={onKeyDown}
           className="w-16 rounded-control border border-border bg-surface px-2 py-1 text-base tabular-nums outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 aria-invalid:border-danger sm:text-sm"
         />
-        <button type="button" aria-label="Save stock" aria-busy={save.isPending} disabled={!valid || save.isPending} onClick={submit} className={`${iconButton} text-success hover:bg-success-soft`}>
+        <button type="button" aria-label="Save stock" title="Save stock" aria-busy={save.isPending} disabled={!valid || save.isPending} onClick={submit} className={`${iconButton} text-success hover:bg-success-soft`}>
           {save.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> : <Check aria-hidden="true" className="size-4" />}
         </button>
-        <button type="button" aria-label="Cancel" disabled={save.isPending} onClick={onClose} className={`${iconButton} text-ink-muted hover:bg-border hover:text-ink`}>
+        <button type="button" aria-label="Cancel" title="Cancel" disabled={save.isPending} onClick={onClose} className={`${iconButton} text-ink-muted hover:bg-border hover:text-ink`}>
           <X aria-hidden="true" className="size-4" />
         </button>
       </div>

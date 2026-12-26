@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getOrder, getOrders } from '../api/orders'
+import { getEveryOrder, getOrder, getOrders } from '../api/orders'
 import type { OrderQuery } from '../types/orders'
 
 export function useOrders(query: OrderQuery) {
@@ -8,6 +8,11 @@ export function useOrders(query: OrderQuery) {
     queryFn: ({ signal }) => getOrders(query, signal),
     placeholderData: keepPreviousData,
   })
+}
+
+// Admin: every customer's orders.
+export function useEveryOrder() {
+  return useQuery({ queryKey: ['orders', 'list', 'admin'], queryFn: ({ signal }) => getEveryOrder(signal) })
 }
 
 export function useOrder(id: number) {

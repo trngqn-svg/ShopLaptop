@@ -1,19 +1,15 @@
 import { useState } from 'react'
+import { cancelOrder } from '../../api/orders'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useOrderUpdate } from '../../hooks/useOrderUpdate'
-import type { OrderDto } from '../../types/orders'
 
-interface Props {
-  orderId: number
-  cancel: (id: number) => Promise<OrderDto> // customers and admins use different endpoints
-}
-
-export function CancelOrderButton({ orderId, cancel }: Props) {
+// For the customer; admins cancel through OrderActions.
+export function CancelOrderButton({ orderId }: { orderId: number }) {
   const [open, setOpen] = useState(false)
   const { update, isPending } = useOrderUpdate({
     orderId,
-    send: () => cancel(orderId),
+    send: () => cancelOrder(orderId),
     done: () => `Order #${orderId} was cancelled`,
     failed: 'We couldn’t cancel the order',
   })

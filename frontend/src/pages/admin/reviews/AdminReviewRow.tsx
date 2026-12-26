@@ -1,68 +1,62 @@
-import { Eye, EyeOff, History, Store } from 'lucide-react'
-import { useState } from 'react'
-import { setReviewVisibility } from '../../../api/reviews'
+import { Eye, EyeOff, Store } from 'lucide-react'
 import { ActionMenu } from '../../../components/ActionMenu'
-import { ReviewLabels } from '../../../components/ReviewLabels'
+import { ProductImage } from '../../../components/ProductImage'
 import { StarRating } from '../../../components/StarRating'
-import { StatusBadge } from '../../../components/StatusBadge'
-import { useAdminMutation } from '../../../hooks/useAdminMutation'
+import { formatDate } from '../../../lib/format'
+import { reviewDate } from '../../../lib/reviewDate'
 import type { ModeratedReviewDto } from '../../../types/reviews'
-import { HideReviewForm } from './HideReviewForm'
-import { ModerationHistory } from './ModerationHistory'
+import { rowActionClass } from '../rowActionClass'
+import { ReviewStatus } from './ReviewStatus'
 
-export function AdminReviewRow({ review }: { review: ModeratedReviewDto }) {
-  const [hiding, setHiding] = useState(false)
-  const [showHistory, setShowHistory] = useState(false)
-  const restore = useAdminMutation({
-    send: () => setReviewVisibility(review.id, false, null),
-    refresh: ['reviews', 'products', 'product'], // restoring changes the stars on product cards
-    done: () => 'The review is public again',
-    failed: 'We couldn’t restore the review',
-  })
+interface Props {
+  review: ModeratedReviewDto
+  thumbnailUrl: string | null
+  onView: () => void
+  onHide: () => void
+  onRestore: () => void
+}
 
+export function AdminReviewRow({ review, thumbnailUrl, onView, onHide, onRestore }: Props) {
+  const { productName, authorName, comment, rating } = review
+  const date = reviewDate(review)
   return (
-    <>
-      <tr className="align-top">
-        <td className="font-medium">{review.productName}</td>
-        <td>
-          <div className="flex max-w-xl flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StarRating value={review.rating} />
-              <span className="font-medium">{review.authorName}</span>
-            </div>
-            <ReviewLabels review={review} />
-            {review.comment && <p className="wrap-anywhere whitespace-pre-line">{review.comment}</p>}
-            {review.hiddenReason && <p className="wrap-anywhere text-ink-muted">Hidden because: {review.hiddenReason}</p>}
-          </div>
-        </td>
-        <td>
-          <div className="flex flex-col items-start gap-1">
-            <StatusBadge tone={review.isHidden ? 'neutral' : 'success'}>{review.isHidden ? 'Hidden' : 'Public'}</StatusBadge>
-            {review.recheckRequestedAt && <StatusBadge tone="warning">Recheck requested</StatusBadge>}
-          </div>
-        </td>
-        <td className="text-right">
+    <tr>
+      <td>
+        <div className="flex items-center gap-3">
+          <ProductImage thumbnail src={thumbnailUrl} alt="" className="size-10 shrink-0 rounded-control" />
+          <span className="line-clamp-2 min-w-20 font-medium wrap-anywhere" title={productName}>{productName}</span>
+        </div>
+      </td>
+      <td className="max-w-32 truncate" title={authorName}>{authorName}</td>
+      <td className="max-w-64">
+        <p className={`line-clamp-2 min-w-28 wrap-anywhere ${comment ? '' : 'text-ink-muted'}`}>{comment ?? 'No comment'}</p>
+      </td>
+      <td>
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <StarRating value={rating} className="size-3.5" />
+          <span aria-hidden="true" className="font-medium tabular-nums">{rating}</span>
+        </div>
+      </td>
+      <td className="text-ink-muted">
+        <div className="min-w-24">
+          {review.isEdited && 'Edited '}
+          <time dateTime={date}>{formatDate(date)}</time>
+        </div>
+      </td>
+      <td><ReviewStatus review={review} /></td>
+      <td>
+        <div className="flex items-center justify-end gap-1">
+          <button type="button" aria-label={`View the review of ${productName} by ${authorName}`} onClick={onView} className={rowActionClass}>View</button>
           <ActionMenu
-            label={`Actions for the review by ${review.authorName} of ${review.productName}`}
+            label={`More actions for the review of ${productName} by ${authorName}`}
             actions={[
               { label: 'View in Store', icon: Store, to: `/products/${review.productSlug}` },
-              { label: showHistory ? 'Close History' : 'History', icon: History, onClick: () => setShowHistory(!showHistory) },
-              ...(review.isHidden ? [{ label: 'Restore', icon: Eye, disabled: restore.isPending, onClick: () => restore.mutate() }] : []),
-              ...(!review.isHidden || review.recheckRequestedAt ? [{ label: review.isHidden ? 'Keep Hidden' : 'Hide Review', icon: EyeOff, danger: true, onClick: () => setHiding(true) }] : []),
+              ...(review.isHidden ? [{ label: 'Restore Review', icon: Eye, onClick: onRestore }] : []),
+              ...(!review.isHidden || review.recheckRequestedAt ? [{ label: review.isHidden ? 'Keep Hidden' : 'Hide Review', icon: EyeOff, danger: true, onClick: onHide }] : []),
             ]}
           />
-        </td>
-      </tr>
-      {(hiding || showHistory) && (
-        <tr>
-          <td colSpan={4}>
-            <div className="flex max-w-xl flex-col gap-4">
-              {hiding && <HideReviewForm reviewId={review.id} onClose={() => setHiding(false)} />}
-              {showHistory && <ModerationHistory reviewId={review.id} />}
-            </div>
-          </td>
-        </tr>
-      )}
-    </>
+        </div>
+      </td>
+    </tr>
   )
 }

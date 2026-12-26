@@ -3,7 +3,7 @@ import { FormField } from '../../../components/FormField'
 import { SelectField } from '../../../components/SelectField'
 import { useCatalogOptions } from '../../../hooks/useCatalogOptions'
 import type { ProductDto } from '../../../types/catalog'
-import { FormCard } from './FormCard'
+import { SectionCard } from '../SectionCard'
 import type { ProductFieldProps } from './productFormValues'
 import { StockEditor } from './StockEditor'
 
@@ -19,14 +19,14 @@ export function ProductSideFields({ field, product }: { field: ProductFieldProps
   const [editingStock, setEditingStock] = useState(false)
   return (
     <div className="flex flex-col gap-6">
-      <FormCard title="Status">
+      <SectionCard title="Status">
         <SelectField id="p-status" label="Visibility" layout="stacked" options={STATUS_OPTIONS} {...field('isActive')} />
-      </FormCard>
-      <FormCard title="Organization">
+      </SectionCard>
+      <SectionCard title="Organization">
         <SelectField id="p-brand" label="Brand" layout="stacked" options={options(brands)} {...field('brandId')} />
         <SelectField id="p-category" label="Category" layout="stacked" options={options(categories)} {...field('categoryId')} />
-      </FormCard>
-      <FormCard title="Pricing & Inventory">
+      </SectionCard>
+      <SectionCard title="Pricing & Inventory">
         <FormField id="p-price" label="Price (VND)" type="number" min={1} step="1" placeholder="e.g. 25000000" {...field('price')} />
         {product ? (
           <div>
@@ -37,7 +37,7 @@ export function ProductSideFields({ field, product }: { field: ProductFieldProps
         ) : (
           <FormField id="p-stock" label="Initial stock" type="number" min={0} step="1" placeholder="0" {...field('stock')} />
         )}
-      </FormCard>
+      </SectionCard>
     </div>
   )
 }
