@@ -16,6 +16,7 @@ using ShopLaptop.Core.Dashboard;
 using ShopLaptop.Core.Exceptions;
 using ShopLaptop.Core.Favorites;
 using ShopLaptop.Core.Orders;
+using ShopLaptop.Core.Promotions;
 using ShopLaptop.Core.Reviews;
 using ShopLaptop.Infrastructure.AiInsights;
 using ShopLaptop.Infrastructure.Auth;
@@ -27,6 +28,7 @@ using ShopLaptop.Infrastructure.Dashboard;
 using ShopLaptop.Infrastructure.Favorites;
 using ShopLaptop.Infrastructure.Identity;
 using ShopLaptop.Infrastructure.Orders;
+using ShopLaptop.Infrastructure.Promotions;
 using ShopLaptop.Infrastructure.Reviews;
 
 DotEnv.Load();
@@ -72,6 +74,7 @@ builder.Services.AddScoped<INamedEntityService<CategoryDto>>(sp => new NamedEnti
 
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IFavoriteService, FavoriteService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -93,6 +96,11 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     if (error is InsufficientStockException stock) ctx.ProblemDetails.Extensions["productIds"] = stock.ProductIds;
     if (error is PricesChangedException prices) ctx.ProblemDetails.Extensions["total"] = prices.Total;
     if (error is ReviewNotAllowedException review) ctx.ProblemDetails.Extensions["reasonCode"] = review.ReasonCode.ToString();
+    if (error is PromotionNotUsableException promotion)
+    {
+        ctx.ProblemDetails.Extensions["reasonCode"] = promotion.ReasonCode.ToString();
+        if (promotion.MinSubtotal is not null) ctx.ProblemDetails.Extensions["minSubtotal"] = promotion.MinSubtotal;
+    }
     if (error is ChatLimitException limit) ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(limit.RetryAfter.TotalSeconds)).ToString();
 });
 
@@ -108,7 +116,8 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     {
         NotFoundException => StatusCodes.Status404NotFound,
         UnauthorizedException => StatusCodes.Status401Unauthorized,
-        ConflictException or InsufficientStockException or PricesChangedException or ReviewNotAllowedException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
+        ConflictException or InsufficientStockException or PricesChangedException or ReviewNotAllowedException
+            or PromotionNotUsableException or DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
         ValidationException => StatusCodes.Status400BadRequest,
         ChatLimitException => StatusCodes.Status429TooManyRequests,
         ChatUnavailableException => StatusCodes.Status503ServiceUnavailable,

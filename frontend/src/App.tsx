@@ -17,6 +17,7 @@ import { AdminOrderDetailPage } from './pages/admin/orders/AdminOrderDetailPage'
 import { AdminOrdersPage } from './pages/admin/orders/AdminOrdersPage'
 import { AdminProductsPage } from './pages/admin/products/AdminProductsPage'
 import { ProductFormPage } from './pages/admin/products/ProductFormPage'
+import { AdminPromotionsPage } from './pages/admin/promotions/AdminPromotionsPage'
 import { AdminReviewsPage } from './pages/admin/reviews/AdminReviewsPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
           { path: 'orders/:id', element: <AdminOrderDetailPage /> },
           { path: 'customers', element: <AdminCustomersPage /> },
           { path: 'customers/:id', element: <AdminCustomerDetailPage /> },
+          { path: 'promotions', element: <AdminPromotionsPage /> },
           { path: 'reviews', element: <AdminReviewsPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],

@@ -18,7 +18,8 @@ public abstract class OrderTestBase(ApiFactory factory) : ProductTestBase(factor
     protected sealed record OrderItem(int ProductId, string ProductName, decimal UnitPrice, int Quantity, decimal LineTotal);
     protected sealed record Order(
         int Id, string UserId, string CustomerEmail, string Status, string ShippingName, string ShippingPhone,
-        string ShippingAddress, decimal Total, DateTime CreatedAt, List<OrderItem> Items);
+        string ShippingAddress, decimal Subtotal, string? PromotionCode, decimal Discount, decimal Total, DateTime CreatedAt,
+        List<OrderItem> Items);
     protected sealed record OrderSummary(int Id, string UserId, string CustomerEmail, string Status, decimal Total, int ItemCount, DateTime CreatedAt);
     protected sealed record OrderPage(List<OrderSummary> Items, int Page, int PageSize, int TotalCount);
 

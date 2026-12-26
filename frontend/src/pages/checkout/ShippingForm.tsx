@@ -8,10 +8,11 @@ interface Props {
   defaultPhone: string
   errors: Partial<Record<keyof ShippingInfo, string>>
   busy: boolean
+  waiting: boolean // the total is still being worked out
   onSubmit: (shipping: ShippingInfo) => void
 }
 
-export function ShippingForm({ defaultName, defaultPhone, errors, busy, onSubmit }: Props) {
+export function ShippingForm({ defaultName, defaultPhone, errors, busy, waiting, onSubmit }: Props) {
   const [form, setForm] = useState<ShippingInfo>({ shippingName: defaultName, shippingPhone: defaultPhone, shippingAddress: '' })
   const set = (key: keyof ShippingInfo) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
 
@@ -28,7 +29,7 @@ export function ShippingForm({ defaultName, defaultPhone, errors, busy, onSubmit
       <FormField id="ship-address" label="Address" autoComplete="street-address" required maxLength={500} value={form.shippingAddress} error={errors.shippingAddress} onChange={set('shippingAddress')} />
       <p className="text-sm text-ink-muted">Payment: cash on delivery.</p>
       {/* Disabled while posting so a double click cannot place two orders (orders.md, decision 7). */}
-      <Button type="submit" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</Button>
+      <Button type="submit" disabled={busy || waiting}>{busy ? 'Placing order…' : 'Place order'}</Button>
     </form>
   )
 }

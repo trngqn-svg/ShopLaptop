@@ -14,7 +14,10 @@ public class Order
     public string ShippingName { get; set; } = "";
     public string ShippingPhone { get; set; } = "";
     public string ShippingAddress { get; set; } = "";
-    public decimal Total { get; set; }
+    public int? PromotionId { get; set; }
+    public string? PromotionCode { get; set; } // a copy, like Discount: later changes to the code do not touch the order
+    public decimal Discount { get; set; }
+    public decimal Total { get; set; } // after the discount
     public DateTime CreatedAt { get; set; }
     public List<OrderItem> Items { get; set; } = [];
     public List<OrderStatusChange> StatusHistory { get; set; } = [];

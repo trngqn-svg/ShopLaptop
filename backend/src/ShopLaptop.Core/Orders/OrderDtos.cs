@@ -8,8 +8,8 @@ public sealed record OrderStatusChangeDto(OrderStatus Status, DateTime ChangedAt
 
 public sealed record OrderDto(
     int Id, string UserId, string CustomerEmail, OrderStatus Status, string ShippingName, string ShippingPhone,
-    string ShippingAddress, decimal Total, DateTime CreatedAt, IReadOnlyList<OrderItemDto> Items,
-    IReadOnlyList<OrderStatusChangeDto> StatusHistory);
+    string ShippingAddress, decimal Subtotal, string? PromotionCode, decimal Discount, decimal Total, DateTime CreatedAt,
+    IReadOnlyList<OrderItemDto> Items, IReadOnlyList<OrderStatusChangeDto> StatusHistory);
 
 public sealed record OrderSummaryDto(
     int Id, string UserId, string CustomerEmail, OrderStatus Status, decimal Total, int ItemCount, DateTime CreatedAt);
@@ -21,6 +21,7 @@ public sealed class CreateOrderRequest
     public string? ShippingName { get; init; }
     public string? ShippingPhone { get; init; }
     public string? ShippingAddress { get; init; }
+    public string? PromotionCode { get; init; }
     public decimal? ExpectedTotal { get; init; }
     public List<OrderLineRequest?>? Items { get; init; }
 }

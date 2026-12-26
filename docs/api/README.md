@@ -48,3 +48,4 @@ Every endpoint goes through these steps, in order:
 | Dashboard | [dashboard.md](dashboard.md) | `Approved` |
 | Customers | [customers.md](customers.md) | `Approved` |
 | AI Insights | [ai-insights.md](ai-insights.md) | `Approved` |
+| Promotions | [promotions.md](promotions.md) | `Approved` |

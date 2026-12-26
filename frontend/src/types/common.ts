@@ -19,4 +19,5 @@ export interface ProblemDetails {
   productIds?: number[]
   total?: number
   reasonCode?: string
+  minSubtotal?: number
 }

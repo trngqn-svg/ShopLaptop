@@ -24,7 +24,10 @@ export interface OrderDto {
   shippingName: string
   shippingPhone: string
   shippingAddress: string
-  total: number
+  subtotal: number
+  promotionCode: string | null
+  discount: number
+  total: number // subtotal − discount
   createdAt: string
   items: OrderItemDto[]
   statusHistory: OrderStatusChangeDto[] // oldest first; old orders lack some steps
@@ -46,7 +49,8 @@ export interface CreateOrderRequest {
   shippingName: string
   shippingPhone: string
   shippingAddress: string
-  expectedTotal: number
+  promotionCode: string | null
+  expectedTotal: number // after the discount
   items: { productId: number; quantity: number }[]
 }
 

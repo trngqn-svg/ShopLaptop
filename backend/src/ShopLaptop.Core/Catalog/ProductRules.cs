@@ -96,19 +96,9 @@ public static class ProductRules
         else if (r.IsEnabled == true && r.SalePrice is null) errors["salePrice"] = ["Sale price is required while the sale is on."];
         else if (r.IsEnabled == true && r.SalePrice >= price) errors["salePrice"] = ["Sale price must be below the regular price."];
 
-        var startsAt = Utc(r.StartsAt, "startsAt");
-        var endsAt = Utc(r.EndsAt, "endsAt");
-        if (startsAt >= endsAt) errors["endsAt"] = ["The end must be after the start."];
-
+        var (startsAt, endsAt) = DateWindow.ToUtc(r.StartsAt, r.EndsAt, errors);
         if (errors.Count > 0) throw new ValidationException(errors);
         return new ProductSaleDto(r.IsEnabled!.Value, r.SalePrice, startsAt, endsAt);
-
-        // JSON dates without an offset arrive as Unspecified: we cannot know which moment they mean.
-        DateTime? Utc(DateTime? value, string field)
-        {
-            if (value?.Kind == DateTimeKind.Unspecified) errors[field] = [$"{field} must include an offset, e.g. Z or +07:00."];
-            return value?.ToUniversalTime();
-        }
     }
 
     /// <exception cref="ValidationException">errors.page, pageSize, minPrice, maxPrice, sort, q, cpu, gpu</exception>
@@ -126,9 +116,9 @@ public static class ProductRules
         if (errors.Count > 0) throw new ValidationException(errors);
     }
 
-    private static readonly string MoneyMessage = $"Must be a whole amount in VND, greater than 0 and at most {MaxPrice}.";
+    public static readonly string MoneyMessage = $"Must be a whole amount in VND, greater than 0 and at most {MaxPrice}.";
 
-    private static bool IsMoney(decimal value) => value > 0 && value <= MaxPrice && decimal.Truncate(value) == value;
+    public static bool IsMoney(decimal? value) => value is > 0 and <= MaxPrice && decimal.Truncate(value.Value) == value;
 
     private static bool IsHttpUrl(string? url)
         => url is { Length: > 0 and <= MaxImageUrlLength }

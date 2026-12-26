@@ -64,7 +64,7 @@ export function OrderDetailPage() {
           <ShippingInformation order={o} />
         </div>
         <aside aria-label="Order summary" className="flex h-fit flex-col gap-6 lg:sticky lg:top-24">
-          <SummaryCard subtotal={o.items.reduce((sum, i) => sum + i.lineTotal, 0)} total={o.total} totalLabel="Total amount" />
+          <SummaryCard subtotal={o.subtotal} discount={o.discount} promotionCode={o.promotionCode} total={o.total} totalLabel="Total amount" />
           <PaymentMethod status={o.status} />
         </aside>
       </div>
